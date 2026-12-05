@@ -5,19 +5,19 @@ import { formatMins } from '../dateUtils'
 export default function FlexTrendChart({ summaries }: { summaries: DaySummary[] }) {
   const { t } = useTranslation('workhours')
 
-  // Use only work days (Mon-Fri), sorted chronologically
+  // Work days (Mon-Fri) plus any weekend day with to-flex time, chronologically
   const dataPoints = summaries
     .filter(s => {
       const dow = new Date(s.date + 'T12:00:00').getDay()
-      return dow !== 0 && dow !== 6
+      return (dow !== 0 && dow !== 6) || (s.flex_minutes ?? 0) > 0
     })
     .sort((a, b) => a.date.localeCompare(b.date))
 
   if (dataPoints.length === 0) return null
 
-  // Cumulative remainder
+  // Cumulative remainder plus to-flex time
   const points = dataPoints.reduce<number[]>((acc, s) => {
-    acc.push((acc.length > 0 ? acc[acc.length - 1] : 0) + s.remainder_minutes)
+    acc.push((acc.length > 0 ? acc[acc.length - 1] : 0) + s.remainder_minutes + (s.flex_minutes ?? 0))
     return acc
   }, [])
 

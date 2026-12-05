@@ -210,6 +210,7 @@ func SessionAddHandler(db *sql.DB) http.HandlerFunc {
 			EndTime         string `json:"end_time"`
 			SortOrder       int    `json:"sort_order"`
 			IsInternal      bool   `json:"is_internal"`
+			ToFlex          bool   `json:"to_flex"`
 			CrossesMidnight bool   `json:"crosses_midnight"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -229,7 +230,7 @@ func SessionAddHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		session, err := AddSession(db, body.DayID, user.ID, body.StartTime, body.EndTime, body.SortOrder, body.IsInternal, body.CrossesMidnight)
+		session, err := AddSessionWithFlex(db, body.DayID, user.ID, body.StartTime, body.EndTime, body.SortOrder, body.IsInternal, body.CrossesMidnight, body.ToFlex)
 		var overlap *OverlapError
 		if errors.As(err, &overlap) {
 			writeOverlapConflict(w, &overlap.Conflict)
@@ -262,6 +263,7 @@ func SessionUpdateHandler(db *sql.DB) http.HandlerFunc {
 			EndTime         string `json:"end_time"`
 			SortOrder       int    `json:"sort_order"`
 			IsInternal      bool   `json:"is_internal"`
+			ToFlex          bool   `json:"to_flex"`
 			CrossesMidnight bool   `json:"crosses_midnight"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -281,7 +283,7 @@ func SessionUpdateHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		err = UpdateSession(db, sessionID, user.ID, body.StartTime, body.EndTime, body.SortOrder, body.IsInternal, body.CrossesMidnight)
+		err = UpdateSessionWithFlex(db, sessionID, user.ID, body.StartTime, body.EndTime, body.SortOrder, body.IsInternal, body.CrossesMidnight, body.ToFlex)
 		var overlap *OverlapError
 		if errors.As(err, &overlap) {
 			writeOverlapConflict(w, &overlap.Conflict)
@@ -1138,6 +1140,7 @@ func PunchOutHandler(db *sql.DB) http.HandlerFunc {
 		var body struct {
 			EndTime         string `json:"end_time"`
 			CrossesMidnight bool   `json:"crosses_midnight"`
+			ToFlex          bool   `json:"to_flex"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
@@ -1190,7 +1193,7 @@ func PunchOutHandler(db *sql.DB) http.HandlerFunc {
 		}
 
 		sortOrder := len(day.Sessions)
-		if _, err := AddSession(db, day.ID, user.ID, open.StartTime, body.EndTime, sortOrder, false, body.CrossesMidnight); err != nil {
+		if _, err := AddSessionWithFlex(db, day.ID, user.ID, open.StartTime, body.EndTime, sortOrder, false, body.CrossesMidnight, body.ToFlex); err != nil {
 			// Leave the open session in place so the user can fix the
 			// conflicting session and punch out again.
 			var overlap *OverlapError

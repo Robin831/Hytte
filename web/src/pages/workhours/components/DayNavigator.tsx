@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatDate } from '../../../utils/formatDate'
-import { buildNavHolidaySet, localDateStr, nextWeekday, prevWeekday } from '../dateUtils'
+import { nextWeekday, prevWeekday } from '../dateUtils'
 
 /** Previous/next weekday buttons around the date label, which opens a date picker. */
 export default function DayNavigator({
@@ -61,13 +61,10 @@ export default function DayNavigator({
           value={currentDate}
           onChange={e => {
             if (!e.target.value) return
-            const d = new Date(e.target.value + 'T12:00:00')
-            const pickedYear = d.getFullYear()
-            const pickedHolidaySet = buildNavHolidaySet(pickedYear)
-            while (d.getDay() === 0 || d.getDay() === 6 || pickedHolidaySet.has(localDateStr(d))) {
-              d.setDate(d.getDate() - 1)
-            }
-            setCurrentDate(localDateStr(d))
+            // Any date may be picked, weekends and holidays included, so time
+            // worked on a Saturday can be logged (typically as to-flex). The
+            // arrows still step over them.
+            setCurrentDate(e.target.value)
           }}
           className="absolute left-0 top-0 opacity-0 pointer-events-none w-0 h-0"
           aria-hidden="true"

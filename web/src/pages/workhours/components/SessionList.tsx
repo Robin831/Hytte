@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Building2, Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Building2, Check, Pencil, PiggyBank, Plus, Trash2, X } from 'lucide-react'
 import { TimePicker } from '../../../components/ui/time-picker'
 import { sessionMinutes } from '../calculateDay'
 import { formatMins } from '../dateUtils'
@@ -30,6 +30,7 @@ export interface SessionListProps {
   onCancelEdit: () => void
   onSaveEdit: (session: WorkSession) => void
   onToggleInternal: (session: WorkSession) => void
+  onToggleToFlex: (session: WorkSession) => void
   onDelete: (sessionID: number) => void
   onAdd: () => void
 }
@@ -54,6 +55,7 @@ export default function SessionList({
   onCancelEdit,
   onSaveEdit,
   onToggleInternal,
+  onToggleToFlex,
   onDelete,
   onAdd,
 }: SessionListProps) {
@@ -145,7 +147,7 @@ export default function SessionList({
             }
             return (
               <div key={s.id} className="space-y-1">
-                <div className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${s.is_internal ? 'bg-purple-900/40' : 'bg-gray-800'} ${overlapping ? 'border-amber-500/60' : s.is_internal ? 'border-purple-700/40' : 'border-transparent'}`}>
+                <div className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${s.to_flex ? 'bg-emerald-900/30' : s.is_internal ? 'bg-purple-900/40' : 'bg-gray-800'} ${overlapping ? 'border-amber-500/60' : s.to_flex ? 'border-emerald-700/50 border-dashed' : s.is_internal ? 'border-purple-700/40' : 'border-transparent'}`}>
                   <span className="text-white font-mono text-sm">{s.start_time}</span>
                   <span className="text-gray-500 text-xs">→</span>
                   <span className="text-white font-mono text-sm">{s.end_time}</span>
@@ -155,6 +157,11 @@ export default function SessionList({
                       title={t('workhours:endsNextDayTitle')}
                     >
                       {t('workhours:nextDayMarker')}
+                    </span>
+                  )}
+                  {s.to_flex && (
+                    <span className="rounded bg-emerald-900/60 px-1 py-0.5 text-[0.65rem] font-medium text-emerald-300">
+                      {t('workhours:toFlexMarker')}
                     </span>
                   )}
                   <span className="text-gray-400 text-xs ml-auto">{formatMins(mins)}</span>
@@ -177,6 +184,17 @@ export default function SessionList({
                     title={s.is_internal ? t('workhours:markExternal') : t('workhours:markInternal')}
                   >
                     <Building2 size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleToFlex(s)}
+                    disabled={busy}
+                    aria-pressed={!!s.to_flex}
+                    className={`transition-colors disabled:opacity-40 cursor-pointer ${s.to_flex ? 'text-emerald-400 hover:text-emerald-300' : 'text-gray-500 hover:text-emerald-400'}`}
+                    aria-label={s.to_flex ? t('workhours:unmarkToFlex') : t('workhours:markToFlex')}
+                    title={s.to_flex ? t('workhours:unmarkToFlex') : t('workhours:markToFlex')}
+                  >
+                    <PiggyBank size={14} />
                   </button>
                   <button
                     type="button"
@@ -234,6 +252,17 @@ export default function SessionList({
           />
           <Building2 size={12} className={draft.isInternal ? 'text-purple-400' : 'text-gray-500'} />
           <span className={draft.isInternal ? 'text-purple-400' : ''}>{t('workhours:internal')}</span>
+        </label>
+        <label className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-400 select-none" title={t('workhours:toFlexHint')}>
+          <input
+            type="checkbox"
+            checked={draft.toFlex}
+            onChange={e => onDraftChange({ toFlex: e.target.checked })}
+            className="accent-emerald-500"
+            aria-label={t('workhours:toFlex')}
+          />
+          <PiggyBank size={12} className={draft.toFlex ? 'text-emerald-400' : 'text-gray-500'} />
+          <span className={draft.toFlex ? 'text-emerald-400' : ''}>{t('workhours:toFlex')}</span>
         </label>
         <button
           type="button"

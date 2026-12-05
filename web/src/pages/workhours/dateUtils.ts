@@ -156,6 +156,8 @@ export function countWorkdaysInMonth(mStr: string, holidays?: Set<string>): numb
 
 // Returns Tailwind classes for a calendar cell based on reported hours
 export function dayCellClass(summary: DaySummary | undefined, isWeekend: boolean, isHoliday?: boolean, leaveType?: LeaveType): string {
+  // A day with only to-flex time: nothing reported, all of it went to the pool.
+  if (summary && summary.reported_minutes === 0 && (summary.flex_minutes ?? 0) > 0) return 'bg-emerald-900/40 text-emerald-200'
   if (isWeekend || isHoliday) return 'bg-gray-900/30 text-gray-600'
   if (leaveType === 'vacation') return 'bg-purple-900/60 text-purple-200'
   if (leaveType === 'sick') return 'bg-orange-900/60 text-orange-200'

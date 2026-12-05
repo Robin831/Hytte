@@ -174,6 +174,12 @@ func lockSessionDay(tx *sql.Tx, sessionID, userID int64) error {
 // Returns *OverlapError if the session would overlap another session on the
 // same day; the check and the insert run in one transaction.
 func AddSession(db *sql.DB, dayID, userID int64, startTime, endTime string, sortOrder int, isInternal, crossesMidnight bool) (*WorkSession, error) {
+	return AddSessionWithFlex(db, dayID, userID, startTime, endTime, sortOrder, isInternal, crossesMidnight, false)
+}
+
+// AddSessionWithFlex is AddSession with the to-flex flag: toFlex sends the
+// session's whole duration to the flex pool instead of reporting it.
+func AddSessionWithFlex(db *sql.DB, dayID, userID int64, startTime, endTime string, sortOrder int, isInternal, crossesMidnight, toFlex bool) (*WorkSession, error) {
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
@@ -193,9 +199,9 @@ func AddSession(db *sql.DB, dayID, userID int64, startTime, endTime string, sort
 	}
 
 	res, err := tx.Exec(`
-		INSERT INTO work_sessions (day_id, start_time, end_time, sort_order, is_internal, crosses_midnight)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`, dayID, startTime, endTime, sortOrder, boolToInt(isInternal), boolToInt(crossesMidnight))
+		INSERT INTO work_sessions (day_id, start_time, end_time, sort_order, is_internal, crosses_midnight, to_flex)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+	`, dayID, startTime, endTime, sortOrder, boolToInt(isInternal), boolToInt(crossesMidnight), boolToInt(toFlex))
 	if err != nil {
 		return nil, fmt.Errorf("insert work_sessions: %w", err)
 	}
@@ -215,6 +221,7 @@ func AddSession(db *sql.DB, dayID, userID int64, startTime, endTime string, sort
 		SortOrder:       sortOrder,
 		IsInternal:      isInternal,
 		CrossesMidnight: crossesMidnight,
+		ToFlex:          toFlex,
 	}, nil
 }
 
@@ -224,6 +231,11 @@ func AddSession(db *sql.DB, dayID, userID int64, startTime, endTime string, sort
 // Returns *OverlapError if the new times would overlap another session on the
 // same day; the check and the update run in one transaction.
 func UpdateSession(db *sql.DB, sessionID, userID int64, startTime, endTime string, sortOrder int, isInternal, crossesMidnight bool) error {
+	return UpdateSessionWithFlex(db, sessionID, userID, startTime, endTime, sortOrder, isInternal, crossesMidnight, false)
+}
+
+// UpdateSessionWithFlex is UpdateSession with the to-flex flag.
+func UpdateSessionWithFlex(db *sql.DB, sessionID, userID int64, startTime, endTime string, sortOrder int, isInternal, crossesMidnight, toFlex bool) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -248,9 +260,9 @@ func UpdateSession(db *sql.DB, sessionID, userID int64, startTime, endTime strin
 	}
 
 	res, err := tx.Exec(`
-		UPDATE work_sessions SET start_time = ?, end_time = ?, sort_order = ?, is_internal = ?, crosses_midnight = ?
+		UPDATE work_sessions SET start_time = ?, end_time = ?, sort_order = ?, is_internal = ?, crosses_midnight = ?, to_flex = ?
 		WHERE id = ? AND day_id IN (SELECT id FROM work_days WHERE user_id = ?)
-	`, startTime, endTime, sortOrder, boolToInt(isInternal), boolToInt(crossesMidnight), sessionID, userID)
+	`, startTime, endTime, sortOrder, boolToInt(isInternal), boolToInt(crossesMidnight), boolToInt(toFlex), sessionID, userID)
 	if err != nil {
 		return fmt.Errorf("update work_sessions: %w", err)
 	}
@@ -586,7 +598,7 @@ func ListDaysInRange(db *sql.DB, userID int64, fromDate, toDate string) ([]WorkD
 	// Batch-load sessions for all days.
 	sessionsByDay := make(map[int64][]WorkSession, len(dayIDs))
 	sRows, err := db.Query(fmt.Sprintf(`
-		SELECT id, day_id, start_time, end_time, sort_order, is_internal, crosses_midnight
+		SELECT id, day_id, start_time, end_time, sort_order, is_internal, crosses_midnight, to_flex
 		FROM work_sessions
 		WHERE day_id IN (%s)
 		ORDER BY day_id, sort_order, id
@@ -597,12 +609,13 @@ func ListDaysInRange(db *sql.DB, userID int64, fromDate, toDate string) ([]WorkD
 	defer sRows.Close()
 	for sRows.Next() {
 		var s WorkSession
-		var isInternalInt, crossesMidnightInt int
-		if err := sRows.Scan(&s.ID, &s.DayID, &s.StartTime, &s.EndTime, &s.SortOrder, &isInternalInt, &crossesMidnightInt); err != nil {
+		var isInternalInt, crossesMidnightInt, toFlexInt int
+		if err := sRows.Scan(&s.ID, &s.DayID, &s.StartTime, &s.EndTime, &s.SortOrder, &isInternalInt, &crossesMidnightInt, &toFlexInt); err != nil {
 			return nil, err
 		}
 		s.IsInternal = isInternalInt != 0
 		s.CrossesMidnight = crossesMidnightInt != 0
+		s.ToFlex = toFlexInt != 0
 		sessionsByDay[s.DayID] = append(sessionsByDay[s.DayID], s)
 	}
 	if err := sRows.Err(); err != nil {
@@ -664,7 +677,7 @@ func ListDaysInRange(db *sql.DB, userID int64, fromDate, toDate string) ([]WorkD
 // getSessions returns all sessions for a work day, ordered by sort_order then id.
 func getSessions(db dbQuerier, dayID int64) ([]WorkSession, error) {
 	rows, err := db.Query(`
-		SELECT id, day_id, start_time, end_time, sort_order, is_internal, crosses_midnight
+		SELECT id, day_id, start_time, end_time, sort_order, is_internal, crosses_midnight, to_flex
 		FROM work_sessions
 		WHERE day_id = ?
 		ORDER BY sort_order, id
@@ -677,12 +690,13 @@ func getSessions(db dbQuerier, dayID int64) ([]WorkSession, error) {
 	var sessions []WorkSession
 	for rows.Next() {
 		var s WorkSession
-		var isInternalInt, crossesMidnightInt int
-		if err := rows.Scan(&s.ID, &s.DayID, &s.StartTime, &s.EndTime, &s.SortOrder, &isInternalInt, &crossesMidnightInt); err != nil {
+		var isInternalInt, crossesMidnightInt, toFlexInt int
+		if err := rows.Scan(&s.ID, &s.DayID, &s.StartTime, &s.EndTime, &s.SortOrder, &isInternalInt, &crossesMidnightInt, &toFlexInt); err != nil {
 			return nil, err
 		}
 		s.IsInternal = isInternalInt != 0
 		s.CrossesMidnight = crossesMidnightInt != 0
+		s.ToFlex = toFlexInt != 0
 		sessions = append(sessions, s)
 	}
 	if err := rows.Err(); err != nil {

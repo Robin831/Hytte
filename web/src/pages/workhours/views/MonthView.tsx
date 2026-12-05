@@ -100,7 +100,8 @@ export default function MonthView({
   const holidaySet = new Set(monthHolidays.keys())
 
   // Monthly totals
-  const standard = data?.summaries[0]?.standard_minutes ?? 450
+  // A to-flex-only day carries a 0 standard, so take the first real one.
+  const standard = data?.summaries.find(s => s.standard_minutes > 0)?.standard_minutes ?? 450
   const totalWorked = data ? data.summaries.reduce((sum, s) => sum + s.reported_minutes, 0) : 0
   const todayStr = localDateStr(new Date())
   const currentMonthStr = todayStr.length >= 7 ? todayStr.slice(0, 7) : monthStr
@@ -174,7 +175,8 @@ export default function MonthView({
                     const isToday = dateStr === today
                     const dayNum = parseInt(dateStr.split('-')[2])
                     const cellClass = dayCellClass(summary, isWeekend, isHoliday, leaveEntry?.leave_type)
-                    const isDisabled = isWeekend
+                    // Weekends open too, so a Saturday can be logged as to-flex.
+                    const isDisabled = false
                     const endsNextDay = crossesMidnightDates.has(dateStr)
                     const baseTitle = holidayLabel ?? (leaveEntry ? t(`workhours:leaveType_${leaveEntry.leave_type}`) : undefined)
                     const cellTitle = endsNextDay
@@ -212,6 +214,10 @@ export default function MonthView({
                         ) : summary && summary.reported_minutes > 0 ? (
                           <span className="text-[0.6rem] leading-tight mt-0.5 opacity-80">
                             {formatHours(summary.reported_minutes)}
+                          </span>
+                        ) : summary && (summary.flex_minutes ?? 0) > 0 ? (
+                          <span className="text-[0.6rem] leading-tight mt-0.5 opacity-90" title={t('workhours:toFlexTotal')}>
+                            +{formatHours(summary.flex_minutes ?? 0)}
                           </span>
                         ) : null}
                       </button>

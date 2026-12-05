@@ -962,7 +962,8 @@ func createSchema(db *sql.DB) error {
 		end_time        TEXT NOT NULL,               -- HH:MM (24h)
 		sort_order      INTEGER NOT NULL DEFAULT 0,
 		is_internal     INTEGER NOT NULL DEFAULT 0,
-		crosses_midnight INTEGER NOT NULL DEFAULT 0  -- end_time falls on the day after start_time
+		crosses_midnight INTEGER NOT NULL DEFAULT 0, -- end_time falls on the day after start_time
+		to_flex         INTEGER NOT NULL DEFAULT 0  -- whole session goes straight to the flex pool, not reported
 	);
 
 	CREATE INDEX IF NOT EXISTS idx_work_sessions_day_id ON work_sessions(day_id);
@@ -3294,6 +3295,18 @@ func createSchema(db *sql.DB) error {
 	if hasWorkSessionsCrossesMidnight == 0 {
 		if _, err := db.Exec(`ALTER TABLE work_sessions ADD COLUMN crosses_midnight INTEGER NOT NULL DEFAULT 0`); err != nil {
 			return fmt.Errorf("add work_sessions crosses_midnight column: %w", err)
+		}
+	}
+
+	// Add to_flex to work_sessions: a session whose whole duration goes straight
+	// to the flex pool instead of being reported (e.g. an hour on a Saturday).
+	var hasWorkSessionsToFlex int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('work_sessions') WHERE name = 'to_flex'`).Scan(&hasWorkSessionsToFlex); err != nil {
+		return fmt.Errorf("check work_sessions to_flex column: %w", err)
+	}
+	if hasWorkSessionsToFlex == 0 {
+		if _, err := db.Exec(`ALTER TABLE work_sessions ADD COLUMN to_flex INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return fmt.Errorf("add work_sessions to_flex column: %w", err)
 		}
 	}
 

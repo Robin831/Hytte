@@ -1,0 +1,2 @@
+category: Added
+- **Work hours: sessions straight to flex** - A session can be marked "To flex" (when adding it, with the piggy-bank toggle on a saved session, or while punched in). Its whole duration goes to the flex pool unrounded and is not reported, paid or reduced by lunch; a day with only to-flex time has no standard day, so it adds to the pool without a negative balance. Weekends and holidays can now be opened from the date picker and the month view so a Saturday hour can be logged.

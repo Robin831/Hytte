@@ -61,6 +61,32 @@ function makeDate(hours: number, minutes: number): Date {
 // One case per CalculateDay test in internal/workhours/calculator_test.go, with
 // the same inputs and expected outputs.
 describe('calculateDay (pinned to calculator_test.go)', () => {
+  it('TestCalculateDay_ToFlexOnlyDay', () => {
+    const sum = calculateDay([{ ...session('10:00', '11:20'), to_flex: true }], [], defaultSettings, { lunch: true })
+    expect(sum).toMatchObject({ flex: 80, gross: 0, lunch: 0, reported: 0, remainder: 0, standard: 0, balance: 0 })
+  })
+
+  it('TestCalculateDay_ToFlexBesideRegular', () => {
+    const sum = calculateDay(
+      [session('08:00', '16:10'), { ...session('20:00', '20:45'), to_flex: true }],
+      [],
+      defaultSettings,
+      { lunch: true },
+    )
+    expect(sum).toMatchObject({ gross: 490, net: 460, reported: 450, remainder: 10, flex: 45, standard: 450, balance: 0 })
+  })
+
+  it('counts an open to-flex punch-in as flex, not as worked time', () => {
+    const sum = calculateDay([], [], defaultSettings, {
+      lunch: true,
+      openPunchStart: '10:00',
+      openPunchDate: '2026-04-17',
+      openPunchToFlex: true,
+      now: makeDate(11, 30),
+    })
+    expect(sum).toMatchObject({ flex: 90, gross: 0, lunch: 0, standard: 0, balance: 0 })
+  })
+
   it('TestCalculateDay_BasicSession', () => {
     const sum = calculateDay([session('06:00', '15:00')], [], defaultSettings, { lunch: true })
     expect(sum.gross).toBe(540)

@@ -32,6 +32,7 @@ export interface SessionDraft {
   end: string
   isInternal: boolean
   crossesMidnight: boolean
+  toFlex: boolean
 }
 
 /** The inline editor of an existing session. */
@@ -47,7 +48,7 @@ export interface DeductionDraft {
   minutes: string
 }
 
-const EMPTY_SESSION_DRAFT: SessionDraft = { start: '', end: '', isInternal: false, crossesMidnight: false }
+const EMPTY_SESSION_DRAFT: SessionDraft = { start: '', end: '', isInternal: false, crossesMidnight: false, toFlex: false }
 const RECENT_PRESETS_KEY = 'workhours_recent_presets'
 
 export interface UseDayEntryOptions {
@@ -305,6 +306,7 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
         sort_order: sortOrder,
         is_internal: draft.isInternal,
         crosses_midnight: crossesMidnight,
+        to_flex: draft.toFlex,
       })
       if (ok) {
         setSessionConflict(null)
@@ -359,6 +361,7 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
         sort_order: session.sort_order,
         is_internal: session.is_internal,
         crosses_midnight: crossesMidnight,
+        to_flex: session.to_flex ?? false,
       })
       if (!ok) {
         alert(t('workhours:punchSaveError'))
@@ -384,6 +387,7 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
         sort_order: session.sort_order,
         is_internal: !session.is_internal,
         crosses_midnight: session.crosses_midnight,
+        to_flex: session.to_flex ?? false,
       })
       if (!ok) {
         console.error('Failed to toggle internal flag')
@@ -391,6 +395,32 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
       }
       setSessionConflict(null)
       await loadDay(date)
+    } catch (err) {
+      // The times are unchanged, but a session already stored overlapping
+      // another is still rejected by the server's overlap check.
+      reportConflict(err, session.id, 'toggle')
+    } finally {
+      setSaving(false)
+    }
+  }
+  const toggleToFlex = async (session: WorkSession) => {
+    setSaving(true)
+    try {
+      const ok = await api.updateSession(session.id, {
+        start_time: session.start_time,
+        end_time: session.end_time,
+        sort_order: session.sort_order,
+        is_internal: session.is_internal,
+        crosses_midnight: session.crosses_midnight,
+        to_flex: !session.to_flex,
+      })
+      if (!ok) {
+        console.error('Failed to toggle to-flex flag')
+        return
+      }
+      setSessionConflict(null)
+      await loadDay(date)
+      loadFlex()
     } catch (err) {
       // The times are unchanged, but a session already stored overlapping
       // another is still rejected by the server's overlap check.
@@ -525,6 +555,7 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
             sort_order: (d.sessions?.length ?? 0),
             is_internal: session.is_internal,
             crosses_midnight: session.crosses_midnight,
+            to_flex: session.to_flex ?? false,
           })
         } catch (err) {
           // Yesterday's sessions overlapped each other; the ones copied before
@@ -599,7 +630,8 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
       reported_minutes: calc.reported,
       reported_hours: calc.reported / 60,
       remainder_minutes: calc.remainder,
-      standard_minutes: workSettings.standard_day_minutes,
+      flex_minutes: calc.flex,
+      standard_minutes: calc.standard,
       balance_minutes: calc.balance,
     }
   }, [serverSummary, day, workSettings, workSettingsLoaded, redeemedMinutes])
@@ -645,6 +677,7 @@ export function useDayEntry({ date, openPunchStart, lastPunchOut, onFlexChanged 
     cancelEditSession,
     saveEditSession,
     toggleInternal,
+    toggleToFlex,
     toggleLunch,
     togglePreset,
     selectPreset,

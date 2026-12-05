@@ -83,6 +83,8 @@ export default function WeekView({
     }
   })
 
+  const weekToFlex = (data?.summaries ?? []).reduce((sum, s) => sum + (s.flex_minutes ?? 0), 0)
+
   const weekLabel = (() => {
     const start = new Date(weekStart + 'T12:00:00')
     // Friday is 4 days after Monday
@@ -251,6 +253,14 @@ export default function WeekView({
               )}
             </table>
           </div>
+
+          {/* To-flex time this week, weekend included (the table shows Mon–Fri) */}
+          {weekToFlex > 0 && (
+            <div className="flex items-center justify-between bg-emerald-900/20 rounded-lg px-4 py-3">
+              <span className="text-sm text-gray-400">{t('workhours:toFlexWeek')}</span>
+              <span className="font-mono text-sm font-semibold text-emerald-400">+{formatMins(weekToFlex)}</span>
+            </div>
+          )}
 
           {/* Week flex balance */}
           {data && data.flex && (

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clock, Copy } from 'lucide-react'
+import { Clock, Copy, PiggyBank } from 'lucide-react'
 import { Skeleton } from '../../../components/ui/skeleton'
 import type { LeaveType } from '../types'
 import { getNorwegianHolidays } from '../dateUtils'
@@ -137,7 +137,7 @@ export default function DayView({
               <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
                 {t('workhours:sessions')}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 {/* Copy yesterday button */}
                 <button
                   type="button"
@@ -180,6 +180,19 @@ export default function DayView({
                         className="bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-xs text-white font-mono w-[5rem] focus:border-blue-500 focus:outline-none"
                       />
                     </div>
+                    <label
+                      className={`flex items-center gap-1 px-2 py-1 text-xs rounded cursor-pointer select-none bg-gray-800 ${punch.toFlex ? 'text-emerald-400' : 'text-gray-400'}`}
+                      title={t('workhours:toFlexHint')}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={punch.toFlex}
+                        onChange={e => punch.setToFlex(e.target.checked)}
+                        className="accent-emerald-500"
+                      />
+                      <PiggyBank size={12} aria-hidden="true" />
+                      {t('workhours:toFlex')}
+                    </label>
                     <button
                       type="button"
                       onClick={punch.punchOut}
@@ -222,6 +235,7 @@ export default function DayView({
               onCancelEdit={entry.cancelEditSession}
               onSaveEdit={entry.saveEditSession}
               onToggleInternal={entry.toggleInternal}
+              onToggleToFlex={entry.toggleToFlex}
               onDelete={entry.deleteSession}
               onAdd={entry.addSession}
             />

@@ -33,6 +33,13 @@ export default function DaySummaryCard({ summary }: { summary: DaySummary }) {
           {formatMins(summary.remainder_minutes)}
         </span>
 
+        {(summary.flex_minutes ?? 0) > 0 && (
+          <>
+            <span className="text-gray-400">{t('workhours:toFlexTotal')}</span>
+            <span className="font-mono text-right text-emerald-400">+{formatMins(summary.flex_minutes ?? 0)}</span>
+          </>
+        )}
+
         <span className="text-gray-400">{t('workhours:balance')}</span>
         <span
           className={`font-mono text-right ${

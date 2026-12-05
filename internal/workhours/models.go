@@ -24,6 +24,7 @@ type WorkSession struct {
 	SortOrder       int    `json:"sort_order"`
 	IsInternal      bool   `json:"is_internal"`      // true = internal company time (meetings/admin)
 	CrossesMidnight bool   `json:"crosses_midnight"` // true = end_time is on the day after start_time
+	ToFlex          bool   `json:"to_flex"`          // true = whole session goes to the flex pool, not reported
 }
 
 // WorkDeduction represents a named time deduction applied to a work day.
@@ -57,6 +58,7 @@ type DaySummary struct {
 	ReportedMinutes  int     `json:"reported_minutes"`
 	ReportedHours    float64 `json:"reported_hours"`
 	RemainderMinutes int     `json:"remainder_minutes"` // goes to flex pool
+	FlexMinutes      int     `json:"flex_minutes"`      // to-flex sessions; straight to the flex pool
 	RedeemedMinutes  int     `json:"redeemed_minutes"`  // flex redeemed on this day
 	StandardMinutes  int     `json:"standard_minutes"`
 	BalanceMinutes   int     `json:"balance_minutes"` // reported - standard

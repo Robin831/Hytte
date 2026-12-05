@@ -91,7 +91,8 @@ func initTestSchema(t *testing.T, db *sql.DB) {
 		end_time         TEXT NOT NULL,
 		sort_order       INTEGER NOT NULL DEFAULT 0,
 		is_internal      INTEGER NOT NULL DEFAULT 0,
-		crosses_midnight INTEGER NOT NULL DEFAULT 0
+		crosses_midnight INTEGER NOT NULL DEFAULT 0,
+		to_flex          INTEGER NOT NULL DEFAULT 0
 	);
 
 	CREATE TABLE IF NOT EXISTS work_deductions (

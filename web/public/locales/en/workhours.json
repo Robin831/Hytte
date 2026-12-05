@@ -129,5 +129,12 @@
     "viewMonth": "Month view",
     "viewSettings": "Settings view",
     "help": "Show this cheatsheet"
-  }
+  },
+  "toFlex": "To flex",
+  "toFlexMarker": "flex",
+  "markToFlex": "Send to flex pool (not reported)",
+  "unmarkToFlex": "Report as normal time",
+  "toFlexHint": "The whole session goes straight to the flex pool – not rounded, not reported, no lunch",
+  "toFlexTotal": "To flex",
+  "toFlexWeek": "To flex this week"
 }

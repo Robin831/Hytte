@@ -21,6 +21,8 @@ export interface WorkSession {
   is_internal: boolean
   /** true when end_time falls on the day after start_time (e.g. 22:00 → 02:00). */
   crosses_midnight: boolean
+  /** true when the whole session goes straight to the flex pool instead of being reported. */
+  to_flex?: boolean
 }
 
 export interface WorkDeduction {
@@ -47,7 +49,11 @@ export interface DaySummaryCalc {
   reported: number
   /** net - reported; goes to the flex pool. */
   remainder: number
-  /** reported - standard day. */
+  /** Minutes of to-flex sessions; straight to the flex pool, never reported. */
+  flex: number
+  /** The day's standard: 0 on a day with only to-flex time, else the setting. */
+  standard: number
+  /** reported - standard. */
   balance: number
 }
 
@@ -207,18 +213,21 @@ export interface CalculateDayOptions {
   openPunchDate?: string | null
   /** Clock used for the live segment. Defaults to the current time. */
   now?: Date
+  /** The open punch-in will be saved as a to-flex session. */
+  openPunchToFlex?: boolean
 }
 
 /**
  * Computes gross/net/reported minutes, remainder and balance for a work day.
  * Port of Go's CalculateDay (internal/workhours/calculator.go):
  *
- *	gross     = sum of session durations (+ live segment, if any)
- *	deduct    = lunch (if checked) + custom deductions
+ *	gross     = sum of regular session durations (+ live segment, if any)
+ *	flex      = sum of to-flex session durations → straight to flex pool
+ *	deduct    = lunch (if checked) + custom deductions (regular time only)
  *	net       = gross - deduct  (clamped to 0)
  *	reported  = floor(net / rounding) * rounding
  *	remainder = net - reported  → goes to flex pool
- *	balance   = reported - standard day
+ *	balance   = reported - standard day (0 standard on a to-flex-only day)
  *
  * Throws when a session has a malformed time, where Go returns an error. A live
  * segment that cannot be measured (see {@link liveSegmentMinutes}) counts as 0;
@@ -236,18 +245,31 @@ export function calculateDay(
   }
 
   let gross = 0
+  let flex = 0
+  let regular = 0
   for (const s of sessions) {
     const min = sessionMinutes(s)
     if (min === null) {
       throw new Error(`session ${s.id}: invalid time ${s.start_time}-${s.end_time}`)
     }
+    if (s.to_flex) {
+      flex += min
+      continue
+    }
     gross += min
+    regular++
   }
   if (opts.openPunchStart !== undefined) {
-    gross += liveSegmentMinutes(opts.openPunchStart, opts.now ?? new Date(), opts.openPunchDate ?? null) ?? 0
+    const live = liveSegmentMinutes(opts.openPunchStart, opts.now ?? new Date(), opts.openPunchDate ?? null) ?? 0
+    if (opts.openPunchToFlex) {
+      flex += live
+    } else {
+      gross += live
+      regular++
+    }
   }
 
-  const lunch = opts.lunch ? settings.lunch_minutes : 0
+  const lunch = opts.lunch && regular > 0 ? settings.lunch_minutes : 0
 
   let custom = 0
   for (const d of deductions) {
@@ -260,7 +282,8 @@ export function calculateDay(
   const reported = Math.trunc(net / rounding) * rounding
   const remainder = net - reported
 
-  const balance = reported - settings.standard_day_minutes
+  const standard = regular === 0 && flex > 0 ? 0 : settings.standard_day_minutes
+  const balance = reported - standard
 
   return {
     gross,
@@ -269,6 +292,8 @@ export function calculateDay(
     net,
     reported,
     remainder,
+    flex,
+    standard,
     balance,
   }
 }

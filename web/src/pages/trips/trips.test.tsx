@@ -125,6 +125,10 @@ const CANDIDATES: Candidate[] = [
 
 describe('tentative trips', () => {
   it('lists candidate dates with clashes and chooses one', async () => {
+    // The tentative trip spans November 2026; pin "now" before it, or the trip
+    // reads as over once that month has passed.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-10-10T08:00:00Z'))
     const calls: { url: string; method: string; body?: unknown }[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined })

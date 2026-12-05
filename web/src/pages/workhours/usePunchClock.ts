@@ -58,6 +58,25 @@ export interface UsePunchClockOptions {
   blocked?: () => boolean
 }
 
+const PUNCH_TO_FLEX_KEY = 'workhours_punch_to_flex'
+
+function readPunchToFlex(): boolean {
+  try {
+    return localStorage.getItem(PUNCH_TO_FLEX_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writePunchToFlex(value: boolean) {
+  try {
+    if (value) localStorage.setItem(PUNCH_TO_FLEX_KEY, '1')
+    else localStorage.removeItem(PUNCH_TO_FLEX_KEY)
+  } catch {
+    // Storage unavailable (private mode); the choice just won't survive a reload.
+  }
+}
+
 /**
  * Page-level punch clock: the open punch-in, its actions, the saving flag and
  * the live "if punched out now" estimate. Called once by WorkHoursPage so the
@@ -70,6 +89,13 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
   const [openPunch, setOpenPunch] = useState<OpenPunch | null>(null)
   const [saving, setSaving] = useState(false)
   const [now, setNow] = useState(() => new Date())
+  // Whether the open punch-in will be saved straight to the flex pool. Kept in
+  // localStorage so a reload while punched in doesn't silently drop the choice.
+  const [toFlex, setToFlexState] = useState(() => readPunchToFlex())
+  const setToFlex = useCallback((value: boolean) => {
+    setToFlexState(value)
+    writePunchToFlex(value)
+  }, [])
 
   // Set synchronously so a second toggle in the same tick can't slip past the
   // saving check before the state update has rendered.
@@ -143,6 +169,7 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
         editAbortRef.current?.abort()
         editAbortRef.current = null
         setOpenPunch(null)
+        setToFlex(false)
       } else {
         alert(t('workhours:punchCancelError'))
       }
@@ -151,7 +178,7 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
     } finally {
       markSaving(false)
     }
-  }, [api, markSaving, t])
+  }, [api, markSaving, setToFlex, t])
 
   const punchOut = useCallback(async () => {
     if (!openPunch) return
@@ -175,9 +202,10 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
     }
     markSaving(true)
     try {
-      const data = await api.punchOut({ end_time: endTime, crosses_midnight: crossesMidnight })
+      const data = await api.punchOut({ end_time: endTime, crosses_midnight: crossesMidnight, to_flex: toFlex })
       if (data) {
         setOpenPunch(null)
+        setToFlex(false)
         if (data.date !== dateRef.current) {
           setDateRef.current(data.date)
         }
@@ -190,7 +218,7 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
     } finally {
       markSaving(false)
     }
-  }, [api, markSaving, openPunch, t])
+  }, [api, markSaving, openPunch, setToFlex, t, toFlex])
 
   const editStart = useCallback(async (newTime: string) => {
     if (!newTime || !openPunch || newTime === openPunch.start) return
@@ -243,6 +271,7 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
           lunch: input.lunch,
           openPunchStart: openPunch.start,
           openPunchDate: openPunch.date,
+          openPunchToFlex: toFlex,
           now,
         }),
         input.redeemedMinutes,
@@ -253,7 +282,7 @@ export function usePunchClock({ date, setDate, onChanged, blocked }: UsePunchClo
     }
   }
 
-  return { openPunch, saving, punchIn, punchOut, cancelPunch, editStart, toggle, liveEstimate }
+  return { openPunch, saving, punchIn, punchOut, cancelPunch, editStart, toggle, liveEstimate, toFlex, setToFlex }
 }
 
 export type PunchClock = ReturnType<typeof usePunchClock>

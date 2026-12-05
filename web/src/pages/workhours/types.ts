@@ -32,6 +32,8 @@ export interface DaySummary {
   reported_minutes: number
   reported_hours: number
   remainder_minutes: number
+  /** Minutes of to-flex sessions; straight to the flex pool, never reported. */
+  flex_minutes?: number
   standard_minutes: number
   balance_minutes: number
   /** Flex redeemed on this day; already credited into reported and balance. */

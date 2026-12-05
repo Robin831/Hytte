@@ -99,7 +99,8 @@ func setupTestDB(t *testing.T) *sql.DB {
 			start_time       TEXT NOT NULL,
 			end_time         TEXT NOT NULL,
 			is_internal      INTEGER NOT NULL DEFAULT 0,
-			crosses_midnight INTEGER NOT NULL DEFAULT 0
+			crosses_midnight INTEGER NOT NULL DEFAULT 0,
+			to_flex          INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE TABLE work_leave_days (
 			id         INTEGER PRIMARY KEY,
@@ -653,6 +654,30 @@ func TestGetHoursWorked_CrossesMidnight(t *testing.T) {
 	}
 	if hours != 4 {
 		t.Errorf("GetHoursWorked = %v, want 4", hours)
+	}
+}
+
+// A to-flex session goes to the flex pool, not the reported hours, so it is
+// not paid as worked time.
+func TestGetHoursWorked_SkipsToFlexSessions(t *testing.T) {
+	db := setupTestDB(t)
+
+	if _, err := db.Exec(`INSERT INTO work_days (id, user_id, date, lunch) VALUES (1, 1, '2026-03-02', 0), (2, 1, '2026-03-07', 1)`); err != nil {
+		t.Fatalf("insert work_days: %v", err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO work_sessions (day_id, start_time, end_time, to_flex)
+		VALUES (1, '08:00', '16:00', 0), (1, '20:00', '21:00', 1), (2, '10:00', '12:00', 1)
+	`); err != nil {
+		t.Fatalf("insert work_sessions: %v", err)
+	}
+
+	hours, err := GetHoursWorked(db, 1, "2026-03")
+	if err != nil {
+		t.Fatalf("GetHoursWorked: %v", err)
+	}
+	if hours != 8 {
+		t.Errorf("GetHoursWorked = %v, want 8", hours)
 	}
 }
 

@@ -46,6 +46,7 @@ interface SessionInput {
   sort_order: number
   is_internal: boolean
   crosses_midnight: boolean
+  to_flex?: boolean
 }
 
 interface SessionUpdate {
@@ -54,6 +55,7 @@ interface SessionUpdate {
   sort_order: number
   is_internal: boolean
   crosses_midnight: boolean
+  to_flex?: boolean
 }
 
 interface DeductionInput {
@@ -99,7 +101,7 @@ export interface WorkHoursApi {
   // ── Punch clock ──
   getPunchSession(signal?: AbortSignal): Promise<PunchSession | null>
   punchIn(body: { date: string; start_time: string }): Promise<boolean>
-  punchOut(body: { end_time: string; crosses_midnight?: boolean }): Promise<PunchOutResult | null>
+  punchOut(body: { end_time: string; crosses_midnight?: boolean; to_flex?: boolean }): Promise<PunchOutResult | null>
   cancelPunch(): Promise<boolean>
   editPunchStart(start_time: string, signal?: AbortSignal): Promise<boolean>
   // ── Flex ──

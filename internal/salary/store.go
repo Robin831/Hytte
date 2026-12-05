@@ -398,7 +398,7 @@ func getHoursWorkedBoth(db *sql.DB, userID int64, month string) (float64, float6
 		SELECT wd.id, wd.lunch, ws.start_time, ws.end_time, ws.is_internal, ws.crosses_midnight
 		FROM work_sessions ws
 		JOIN work_days wd ON wd.id = ws.day_id
-		WHERE wd.user_id = ? AND wd.date LIKE ?
+		WHERE wd.user_id = ? AND wd.date LIKE ? AND ws.to_flex = 0
 	`, userID, month+"-%")
 	if err != nil {
 		return 0, 0, err

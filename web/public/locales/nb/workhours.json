@@ -129,5 +129,12 @@
     "viewMonth": "Månedsvisning",
     "viewSettings": "Innstillinger",
     "help": "Vis denne hurtigtastoversikten"
-  }
+  },
+  "toFlex": "Til fleks",
+  "toFlexMarker": "fleks",
+  "markToFlex": "Send til flekspoolen (føres ikke)",
+  "unmarkToFlex": "Før som vanlig tid",
+  "toFlexHint": "Hele økta går rett i flekspoolen – avrundes ikke, føres ikke, ingen lunsj",
+  "toFlexTotal": "Til fleks",
+  "toFlexWeek": "Til fleks denne uka"
 }

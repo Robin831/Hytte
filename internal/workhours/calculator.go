@@ -134,11 +134,15 @@ func sessionMinutes(s WorkSession) (int, error) {
 //
 // Calculation:
 //
-//	gross   = sum of session durations
-//	deduct  = lunch (if checked) + custom deductions
+//	gross   = sum of regular session durations
+//	flex    = sum of to-flex session durations → straight to flex pool
+//	deduct  = lunch (if checked) + custom deductions (regular time only)
 //	net     = gross - deduct  (clamped to 0)
 //	reported = floor(net / rounding) * rounding
 //	remainder = net - reported  → goes to flex pool
+//
+// A day with to-flex sessions and no regular ones is not a work day: its
+// standard is 0, so it adds to the flex pool without a negative balance.
 //
 // A TypeScript mirror exists at web/src/pages/workhours/calculateDay.ts; the
 // two must change together (its test file replays the cases in
@@ -150,16 +154,23 @@ func CalculateDay(day WorkDay, settings UserSettings) (DaySummary, error) {
 	}
 
 	gross := 0
+	flex := 0
+	regular := 0
 	for _, s := range day.Sessions {
 		min, err := sessionMinutes(s)
 		if err != nil {
 			return DaySummary{}, fmt.Errorf("session %d: %w", s.ID, err)
 		}
+		if s.ToFlex {
+			flex += min
+			continue
+		}
 		gross += min
+		regular++
 	}
 
 	lunchMin := 0
-	if day.Lunch {
+	if day.Lunch && regular > 0 {
 		lunchMin = settings.LunchMinutes
 	}
 
@@ -175,6 +186,9 @@ func CalculateDay(day WorkDay, settings UserSettings) (DaySummary, error) {
 	remainder := net - reportedMin
 
 	standard := settings.StandardDayMinutes
+	if regular == 0 && flex > 0 {
+		standard = 0
+	}
 	balance := reportedMin - standard
 
 	return DaySummary{
@@ -186,13 +200,14 @@ func CalculateDay(day WorkDay, settings UserSettings) (DaySummary, error) {
 		ReportedMinutes:  reportedMin,
 		ReportedHours:    reportedHours,
 		RemainderMinutes: remainder,
+		FlexMinutes:      flex,
 		StandardMinutes:  standard,
 		BalanceMinutes:   balance,
 	}, nil
 }
 
-// CalculateFlexPool sums the remainder minutes across all provided day
-// summaries and returns the running total along with how many more minutes are
+// CalculateFlexPool sums the remainder and to-flex minutes across all provided
+// day summaries and returns the running total along with how many more minutes are
 // needed to reach the next rounding threshold.
 func CalculateFlexPool(summaries []DaySummary, rounding int) FlexPoolResult {
 	if rounding <= 0 {
@@ -200,7 +215,7 @@ func CalculateFlexPool(summaries []DaySummary, rounding int) FlexPoolResult {
 	}
 	total := 0
 	for _, s := range summaries {
-		total += s.RemainderMinutes
+		total += s.RemainderMinutes + s.FlexMinutes
 	}
 
 	toNext := 0
