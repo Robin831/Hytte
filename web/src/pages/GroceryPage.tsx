@@ -177,7 +177,10 @@ export default function GroceryPage() {
       })
       if (!res.ok) throw new Error('add failed')
       const data = await res.json()
-      setItems(prev => [...prev.filter(i => !i.checked), data.item, ...prev.filter(i => i.checked)])
+      // The SSE item_added event for this item may already have landed.
+      setItems(prev => (prev.some(i => i.id === data.item.id)
+        ? prev
+        : [...prev.filter(i => !i.checked), data.item, ...prev.filter(i => i.checked)]))
       setNewItem('')
       inputRef.current?.focus()
     } catch {
@@ -217,7 +220,10 @@ export default function GroceryPage() {
         .filter((r): r is PromiseFulfilledResult<{ item: GroceryItem }> => r.status === 'fulfilled')
         .map(r => r.value.item)
       if (added.length > 0) {
-        setItems(prev => [...prev.filter(i => !i.checked), ...added, ...prev.filter(i => i.checked)])
+        setItems(prev => {
+          const fresh = added.filter(a => !prev.some(i => i.id === a.id))
+          return [...prev.filter(i => !i.checked), ...fresh, ...prev.filter(i => i.checked)]
+        })
       }
     }
   }

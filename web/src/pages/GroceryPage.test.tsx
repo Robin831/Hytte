@@ -164,6 +164,34 @@ describe('GroceryPage – happy path', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/grocery/items', expect.objectContaining({ method: 'POST' }))
   })
 
+  it('shows an added item once when its SSE event lands before the POST reply', async () => {
+    const newItem = makeItem({ id: 2, content: 'Eggs' })
+    let resolvePost: (v: unknown) => void = () => {}
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(itemsResponse([]))
+      .mockReturnValueOnce(new Promise(r => { resolvePost = r }))
+    vi.stubGlobal('fetch', fetchMock)
+    const sources: MockEventSource[] = []
+    vi.stubGlobal('EventSource', class extends MockEventSource {
+      constructor() { super(); sources.push(this) }
+    })
+
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Your grocery list is empty')).toBeInTheDocument())
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Eggs' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    // The server publishes item_added before its HTTP reply arrives.
+    const listener = sources.at(-1)!.addEventListener.mock.calls.find(c => c[0] === 'item_added')![1] as (e: MessageEvent) => void
+    act(() => listener(new MessageEvent('item_added', { data: JSON.stringify(newItem) })))
+    await waitFor(() => expect(screen.getByText('Eggs')).toBeInTheDocument())
+
+    await act(async () => resolvePost({ ok: true, json: () => Promise.resolve({ item: newItem }) }))
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''))
+    expect(screen.getAllByText('Eggs')).toHaveLength(1)
+  })
+
   it('toggles an item checked (optimistic update)', async () => {
     const item = makeItem({ id: 1, content: 'Milk', checked: false })
     const fetchMock = vi.fn()
