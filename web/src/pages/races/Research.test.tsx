@@ -111,7 +111,7 @@ describe('ResearchLogPanel', () => {
       return {
         status: 200,
         body: {
-          stats: STATS, settings: SETTINGS, models: ['claude-haiku-4-5-20251001', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+          stats: STATS, settings: SETTINGS, models: ['claude-haiku-4-5-20251001', 'claude-sonnet-5-5', 'claude-opus-5-6'],
           runs: [run({ status: 'done', changes: 2, summary: 'Price went up.' }), run({ id: 3, status: 'failed', error: 'timeout' })],
         },
       }

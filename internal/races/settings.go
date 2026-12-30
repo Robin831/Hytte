@@ -36,7 +36,7 @@ type ResearchSettings struct {
 }
 
 // ResearchModels are the models the settings accept, cheapest first.
-var ResearchModels = []string{"claude-haiku-4-5-20251001", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"}
+var ResearchModels = []string{"claude-haiku-4-5-20251001", "claude-sonnet-5-5", "claude-opus-5-6", "claude-fable-5-1"}
 
 // DefaultResearchSettings apply until an admin saves their own.
 var DefaultResearchSettings = ResearchSettings{
