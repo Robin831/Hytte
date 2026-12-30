@@ -3,13 +3,16 @@ package calendar
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"time"
 
 	"github.com/Robin831/Hytte/internal/auth"
 	"golang.org/x/oauth2"
 	gcal "google.golang.org/api/calendar/v3"
+	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 )
 
@@ -22,6 +25,43 @@ type Client struct {
 // token storage and event caching.
 func NewClient(db *sql.DB) *Client {
 	return &Client{db: db}
+}
+
+// ErrNotConnected means Google no longer accepts the user's token for their
+// calendar: they have to connect it again.
+var ErrNotConnected = errors.New("google calendar is not connected")
+
+// checkAccess turns "this token may not use the calendar" errors from Google
+// into ErrNotConnected and records it, so the app offers to connect again
+// instead of retrying forever. Other errors pass through.
+func (c *Client) checkAccess(userID int64, err error) error {
+	if !accessLost(err) {
+		return err
+	}
+	if markErr := auth.MarkCalendarRevoked(c.db, userID); markErr != nil {
+		log.Printf("calendar: mark user %d disconnected: %v", userID, markErr)
+	}
+	log.Printf("calendar: Google turned down the token of user %d; the calendar must be connected again: %v", userID, err)
+	return ErrNotConnected
+}
+
+func accessLost(err error) bool {
+	// The grant was withdrawn or has expired.
+	var rerr *oauth2.RetrieveError
+	if errors.As(err, &rerr) {
+		return rerr.ErrorCode == "invalid_grant"
+	}
+	// The token lacks the calendar scopes. (No rights to one particular
+	// calendar has another reason, and is not a lost connection.)
+	var gerr *googleapi.Error
+	if errors.As(err, &gerr) && gerr.Code == http.StatusForbidden {
+		for _, e := range gerr.Errors {
+			if e.Reason == "insufficientPermissions" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // tokenSource returns an oauth2.TokenSource that automatically refreshes
@@ -75,7 +115,7 @@ func (c *Client) ListCalendars(ctx context.Context, userID int64) ([]CalendarInf
 
 	list, err := svc.CalendarList.List().Context(ctx).Do()
 	if err != nil {
-		return nil, fmt.Errorf("list calendars: %w", err)
+		return nil, fmt.Errorf("list calendars: %w", c.checkAccess(userID, err))
 	}
 
 	calendars := make([]CalendarInfo, 0, len(list.Items))
@@ -113,6 +153,9 @@ func (c *Client) FetchAndCacheEvents(ctx context.Context, userID int64, calendar
 	if syncToken != "" {
 		// Incremental sync using sync token.
 		nextSyncToken, allEvents, deletedIDs, err = c.incrementalSync(ctx, svc, calendarID, syncToken)
+		if accessLost(err) {
+			return c.checkAccess(userID, err)
+		}
 		if err != nil {
 			// Sync token may be invalid; fall back to full sync.
 			log.Printf("calendar: incremental sync failed for user %d calendar %s: %v — falling back to full sync", userID, calendarID, err)
@@ -124,7 +167,7 @@ func (c *Client) FetchAndCacheEvents(ctx context.Context, userID int64, calendar
 		// Full sync for the given time range.
 		nextSyncToken, allEvents, err = c.fullSync(ctx, svc, calendarID, timeMin, timeMax)
 		if err != nil {
-			return fmt.Errorf("full sync: %w", err)
+			return fmt.Errorf("full sync: %w", c.checkAccess(userID, err))
 		}
 		deletedIDs = nil
 	}

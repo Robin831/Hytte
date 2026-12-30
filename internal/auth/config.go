@@ -7,11 +7,6 @@ import (
 	"golang.org/x/oauth2/google"
 )
 
-// Config returns the Google OAuth2 configuration from environment variables.
-// Required env vars: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URL.
-//
-// Scopes include calendar.readonly and calendar.events for Google Calendar
-// integration. Existing users will need to re-consent after this change.
 // CalendarScopes are requested only when a user connects their Google
 // Calendar (login?calendar=1): Google treats them as sensitive and warns
 // that the app is unverified, which a plain sign-in should not trigger.
@@ -20,6 +15,8 @@ var CalendarScopes = []string{
 	"https://www.googleapis.com/auth/calendar.events",
 }
 
+// Config returns the Google OAuth2 configuration from environment variables.
+// Required env vars: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URL.
 func Config() *oauth2.Config {
 	redirectURL := os.Getenv("GOOGLE_REDIRECT_URL")
 	if redirectURL == "" {

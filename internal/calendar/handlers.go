@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -80,7 +81,7 @@ func EventsHandler(db *sql.DB, client EventFetcher) http.HandlerFunc {
 
 		var syncErrors []SyncError
 		if doSync {
-			hasToken, err := auth.HasGoogleToken(db, user.ID)
+			hasToken, err := auth.CalendarConnected(db, user.ID)
 			if err != nil {
 				log.Printf("calendar: check google token for user %d: %v", user.ID, err)
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check google token"})
@@ -115,7 +116,7 @@ func CalendarsHandler(db *sql.DB, client *Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
 
-		hasToken, err := auth.HasGoogleToken(db, user.ID)
+		hasToken, err := auth.CalendarConnected(db, user.ID)
 		if err != nil {
 			log.Printf("calendar: check token for user %d: %v", user.ID, err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check calendar connection"})
@@ -130,6 +131,13 @@ func CalendarsHandler(db *sql.DB, client *Client) http.HandlerFunc {
 		}
 
 		calendars, err := client.ListCalendars(r.Context(), user.ID)
+		if errors.Is(err, ErrNotConnected) {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"calendars": []CalendarInfo{},
+				"connected": false,
+			})
+			return
+		}
 		if err != nil {
 			log.Printf("calendar: list calendars for user %d: %v", user.ID, err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to list calendars"})
@@ -185,7 +193,7 @@ func SyncHandler(db *sql.DB, client *Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
 
-		hasToken, err := auth.HasGoogleToken(db, user.ID)
+		hasToken, err := auth.CalendarConnected(db, user.ID)
 		if err != nil {
 			log.Printf("calendar: check Google token for user %d: %v", user.ID, err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check calendar connection"})

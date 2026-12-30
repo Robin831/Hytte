@@ -67,7 +67,7 @@ func (c *Client) InsertEvent(ctx context.Context, userID int64, calendarID strin
 	}
 	created, err := svc.Events.Insert(calendarID, ev.toGoogle()).Context(ctx).Do()
 	if err != nil {
-		return "", fmt.Errorf("insert calendar event: %w", err)
+		return "", fmt.Errorf("insert calendar event: %w", c.checkAccess(userID, err))
 	}
 	return created.Id, nil
 }
@@ -82,7 +82,7 @@ func (c *Client) UpdateEvent(ctx context.Context, userID int64, calendarID, even
 		if isGone(err) {
 			return ErrEventGone
 		}
-		return fmt.Errorf("update calendar event: %w", err)
+		return fmt.Errorf("update calendar event: %w", c.checkAccess(userID, err))
 	}
 	return nil
 }
@@ -94,7 +94,7 @@ func (c *Client) DeleteEvent(ctx context.Context, userID int64, calendarID, even
 		return err
 	}
 	if err := svc.Events.Delete(calendarID, eventID).Context(ctx).Do(); err != nil && !isGone(err) {
-		return fmt.Errorf("delete calendar event: %w", err)
+		return fmt.Errorf("delete calendar event: %w", c.checkAccess(userID, err))
 	}
 	return nil
 }

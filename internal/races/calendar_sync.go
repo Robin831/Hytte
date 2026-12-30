@@ -228,6 +228,9 @@ func SyncCalendar(ctx context.Context, db *sql.DB, w CalendarWriter, userID int6
 				}
 				continue
 			}
+			if errors.Is(err, calendar.ErrNotConnected) {
+				return res, err
+			}
 			if !errors.Is(err, calendar.ErrEventGone) {
 				errs = append(errs, err.Error())
 				continue
@@ -235,11 +238,17 @@ func SyncCalendar(ctx context.Context, db *sql.DB, w CalendarWriter, userID int6
 		case had:
 			// Calendar changed: move the event.
 			if err := w.DeleteEvent(ctx, userID, old.calendarID, old.googleID); err != nil {
+				if errors.Is(err, calendar.ErrNotConnected) {
+					return res, err
+				}
 				errs = append(errs, err.Error())
 				continue
 			}
 		}
 		id, err := w.InsertEvent(ctx, userID, calendarID, it.ev)
+		if errors.Is(err, calendar.ErrNotConnected) {
+			return res, err
+		}
 		if err != nil {
 			errs = append(errs, err.Error())
 			continue
@@ -254,6 +263,9 @@ func SyncCalendar(ctx context.Context, db *sql.DB, w CalendarWriter, userID int6
 			continue
 		}
 		if err := w.DeleteEvent(ctx, userID, old.calendarID, old.googleID); err != nil {
+			if errors.Is(err, calendar.ErrNotConnected) {
+				return res, err
+			}
 			errs = append(errs, err.Error())
 			continue
 		}
@@ -297,6 +309,9 @@ func SyncUserCalendarSoon(db *sql.DB, userID int64) {
 		userID, PrefCalendarSync).Scan(&on); err != nil || on == 0 {
 		return
 	}
+	if ok, err := auth.CalendarConnected(db, userID); err != nil || !ok {
+		return
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
@@ -317,7 +332,7 @@ func RunCalendarLoop(ctx context.Context, db *sql.DB, interval time.Duration) {
 			log.Printf("races: calendar users: %v", err)
 		}
 		for _, id := range users {
-			if ok, _ := auth.HasGoogleToken(db, id); !ok {
+			if ok, _ := auth.CalendarConnected(db, id); !ok {
 				continue
 			}
 			syncCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)

@@ -2,7 +2,10 @@ package auth
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Robin831/Hytte/internal/encryption"
@@ -55,7 +58,7 @@ func SaveGoogleToken(db *sql.DB, userID int64, token *GoogleToken) error {
 			refresh_token = CASE WHEN excluded.refresh_token = '' THEN google_tokens.refresh_token ELSE excluded.refresh_token END,
 			token_type    = excluded.token_type,
 			expiry        = excluded.expiry,
-			scopes        = excluded.scopes,
+			scopes        = CASE WHEN excluded.scopes = '' THEN google_tokens.scopes ELSE excluded.scopes END,
 			updated_at    = excluded.updated_at`,
 		userID, encAccess, encRefresh, token.TokenType, expiry, token.Scopes, now,
 	)
@@ -114,6 +117,43 @@ func HasGoogleToken(db *sql.DB, userID int64) (bool, error) {
 		return false, err
 	}
 	return count > 0, nil
+}
+
+// scopesRevoked marks a token Google no longer accepts for the calendar.
+const scopesRevoked = "revoked"
+
+// GrantsCalendar reports whether a granted scope list covers everything the
+// calendar features need.
+func GrantsCalendar(scopes string) bool {
+	granted := strings.Fields(scopes)
+	for _, s := range CalendarScopes {
+		if !slices.Contains(granted, s) {
+			return false
+		}
+	}
+	return true
+}
+
+// CalendarConnected reports whether the user has a stored Google token that
+// can be used for their calendar. A token without recorded scopes (stored
+// before refreshes kept them) counts until Google turns it down.
+func CalendarConnected(db *sql.DB, userID int64) (bool, error) {
+	var scopes string
+	err := db.QueryRow(`SELECT scopes FROM google_tokens WHERE user_id = ?`, userID).Scan(&scopes)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return scopes == "" || GrantsCalendar(scopes), nil
+}
+
+// MarkCalendarRevoked records that Google turned the user's token down, so
+// the calendar shows as not connected until they connect it again.
+func MarkCalendarRevoked(db *sql.DB, userID int64) error {
+	_, err := db.Exec(`UPDATE google_tokens SET scopes = ? WHERE user_id = ?`, scopesRevoked, userID)
+	return err
 }
 
 // DeleteGoogleToken removes the stored Google token for userID.

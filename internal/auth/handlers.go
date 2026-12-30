@@ -142,25 +142,22 @@ func GoogleCallbackHandler(db *sql.DB) http.HandlerFunc {
 		}
 		UseInvite(db, userInfo.Email)
 
-		// Persist the Google OAuth token (access + refresh) so we can make
-		// Google API calls (e.g. Calendar) on behalf of the user later.
-		grantedScopes := ""
-		if extra := token.Extra("scope"); extra != nil {
-			if s, ok := extra.(string); ok {
-				grantedScopes = s
+		// The Google token is only used for the calendar. A plain sign-in
+		// usually comes back without calendar access, and saving that token
+		// would disconnect a calendar connected earlier.
+		grantedScopes, _ := token.Extra("scope").(string)
+		if GrantsCalendar(grantedScopes) {
+			if err := SaveGoogleToken(db, user.ID, &GoogleToken{
+				AccessToken:  token.AccessToken,
+				RefreshToken: token.RefreshToken,
+				TokenType:    token.TokenType,
+				Expiry:       token.Expiry,
+				Scopes:       grantedScopes,
+			}); err != nil {
+				// Non-fatal: the user can still log in, calendar features just
+				// won't work until the calendar is connected again.
+				log.Printf("Failed to save Google token for user %d: %v", user.ID, err)
 			}
-		}
-		googleToken := &GoogleToken{
-			AccessToken:  token.AccessToken,
-			RefreshToken: token.RefreshToken,
-			TokenType:    token.TokenType,
-			Expiry:       token.Expiry,
-			Scopes:       grantedScopes,
-		}
-		if err := SaveGoogleToken(db, user.ID, googleToken); err != nil {
-			log.Printf("Failed to save Google token for user %d: %v", user.ID, err)
-			// Non-fatal: the user can still log in, calendar features just
-			// won't work until next re-auth.
 		}
 
 		// Create session.

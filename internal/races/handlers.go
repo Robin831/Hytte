@@ -483,13 +483,17 @@ func HandleUnlinkStride(db *sql.DB) http.HandlerFunc {
 func HandleCalendarSync(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
-		if ok, err := auth.HasGoogleToken(db, user.ID); err != nil || !ok {
+		if ok, err := auth.CalendarConnected(db, user.ID); err != nil || !ok {
 			writeError(w, http.StatusConflict, "google calendar is not connected")
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
 		res, err := SyncCalendar(ctx, db, calendar.NewClient(db), user.ID, time.Now())
+		if errors.Is(err, calendar.ErrNotConnected) {
+			writeError(w, http.StatusConflict, "google calendar is not connected")
+			return
+		}
 		if err != nil {
 			log.Printf("races: calendar sync for user %d: %v", user.ID, err)
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": "calendar sync failed", "result": res})
