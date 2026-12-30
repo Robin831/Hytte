@@ -36,8 +36,8 @@ func TestLoadClaudeConfig_Defaults(t *testing.T) {
 	if cfg.CLIPath != "claude" {
 		t.Errorf("expected default CLIPath 'claude', got %q", cfg.CLIPath)
 	}
-	if cfg.Model != "claude-sonnet-4-6" {
-		t.Errorf("expected default Model 'claude-sonnet-4-6', got %q", cfg.Model)
+	if cfg.Model != "claude-sonnet-5-6" {
+		t.Errorf("expected default Model 'claude-sonnet-5-6', got %q", cfg.Model)
 	}
 }
 

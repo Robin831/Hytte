@@ -29,7 +29,7 @@ const DefaultCLITimeout = 120 * time.Second
 type ClaudeConfig struct {
 	Enabled bool
 	CLIPath string // path to claude binary
-	Model   string // e.g. "claude-sonnet-4-6"
+	Model   string // e.g. "claude-sonnet-5-6"
 }
 
 // LoadClaudeConfig reads Claude settings from user_preferences.
@@ -61,7 +61,7 @@ func LoadClaudeConfig(db *sql.DB, userID int64) (*ClaudeConfig, error) {
 		cfg.CLIPath = "claude"
 	}
 	if cfg.Model == "" {
-		cfg.Model = "claude-sonnet-4-6"
+		cfg.Model = "claude-sonnet-5-6"
 	}
 
 	return cfg, nil

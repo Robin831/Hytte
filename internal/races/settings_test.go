@@ -18,7 +18,7 @@ func TestResearchSettingsRoundTripAndValidation(t *testing.T) {
 	if err != nil || s != DefaultResearchSettings {
 		t.Fatalf("defaults = %+v, %v", s, err)
 	}
-	s.Model = "claude-haiku-4-5-20251001"
+	s.Model = "claude-haiku-5-5"
 	s.DailyBudgetUSD = 1.5
 	s.MonthlyBudgetUSD = 20
 	s.NightlyMaxRaces = 0

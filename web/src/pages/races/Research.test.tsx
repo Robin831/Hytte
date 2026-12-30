@@ -85,7 +85,7 @@ vi.mock('recharts', async () => {
 })
 
 const SETTINGS = {
-  enabled: true, discovery_enabled: true, model: 'claude-sonnet-5-5', daily_budget_usd: 5, monthly_budget_usd: 60, nightly_max_races: 12,
+  enabled: true, discovery_enabled: true, model: 'claude-sonnet-5-6', daily_budget_usd: 5, monthly_budget_usd: 60, nightly_max_races: 12,
   home_city: 'Bergen', home_airport: 'BGO',
 }
 const STATS = {
@@ -111,7 +111,7 @@ describe('ResearchLogPanel', () => {
       return {
         status: 200,
         body: {
-          stats: STATS, settings: SETTINGS, models: ['claude-haiku-4-5-20251001', 'claude-sonnet-5-5', 'claude-opus-5-6'],
+          stats: STATS, settings: SETTINGS, models: ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6'],
           runs: [run({ status: 'done', changes: 2, summary: 'Price went up.' }), run({ id: 3, status: 'failed', error: 'timeout' })],
         },
       }
@@ -127,9 +127,9 @@ describe('ResearchLogPanel', () => {
     expect(screen.getByText('timeout')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('research.dailyBudget'), { target: { value: '2.5' } })
-    fireEvent.change(screen.getByLabelText('research.model'), { target: { value: 'claude-haiku-4-5-20251001' } })
+    fireEvent.change(screen.getByLabelText('research.model'), { target: { value: 'claude-haiku-5-5' } })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'admin.save' })) })
-    expect(saved).toEqual({ ...SETTINGS, daily_budget_usd: 2.5, model: 'claude-haiku-4-5-20251001' })
+    expect(saved).toEqual({ ...SETTINGS, daily_budget_usd: 2.5, model: 'claude-haiku-5-5' })
     expect(screen.getByRole('status')).toHaveTextContent('watch.saved')
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /research.discover/ })) })

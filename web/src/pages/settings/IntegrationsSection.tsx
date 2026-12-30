@@ -327,19 +327,19 @@ function IntegrationsSection({ preferences, saving, savePreference, queuePrefere
               </label>
               <select
                 id="claude-model"
-                value={preferences.claude_model || 'claude-sonnet-4-6'}
+                value={preferences.claude_model || 'claude-sonnet-5-6'}
                 onChange={(e) => savePreference('claude_model', e.target.value)}
                 disabled={saving}
                 className="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="claude-fable-5">Claude Fable 5</option>
+                <option value="claude-fable-5-2">Claude Fable 5.2</option>
                 <option value="claude-opus-5-6">Claude Opus 5.6</option>
                 <option value="claude-opus-5-5">Claude Opus 5.5</option>
                 <option value="claude-opus-5">Claude Opus 5</option>
                 <option value="claude-opus-4-8">Claude Opus 4.8</option>
                 <option value="claude-opus-4-7">Claude Opus 4.7</option>
-                <option value="claude-sonnet-4-6">Claude Sonnet 4.6</option>
-                <option value="claude-haiku-4-5">Claude Haiku 4.5</option>
+                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
+                <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
                 <option value="claude-opus-4-6">Claude Opus 4.6</option>
               </select>
             </div>

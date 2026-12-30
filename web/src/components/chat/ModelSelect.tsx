@@ -6,8 +6,8 @@ import type { ModelSelectProps } from './types'
 // (internal/chat/handlers.go SupportedModels). The backend may accept
 // additional model IDs (e.g. older Opus variants) that we intentionally
 // omit from the UI dropdown.
-const MODEL_OPTIONS = ['claude-fable-5', 'claude-opus-5-6', 'claude-sonnet-4-6', 'claude-haiku-4-5'] as const
-export const DEFAULT_MODEL = 'claude-sonnet-4-6'
+const MODEL_OPTIONS = ['claude-fable-5-2', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'] as const
+export const DEFAULT_MODEL = 'claude-sonnet-5-6'
 
 // modelLabelKey maps a model ID to its i18n label key by family so any
 // supported variant (e.g. an older Opus) still shows a friendly name.

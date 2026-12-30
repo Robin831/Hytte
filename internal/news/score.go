@@ -11,7 +11,7 @@ import (
 )
 
 // scoreModel is the cheap, fast model used for relevance classification.
-const scoreModel = "claude-haiku-4-5-20251001"
+const scoreModel = "claude-haiku-5-5"
 
 // maxScorePerRefresh bounds how many uncached articles we send to the ranker in
 // a single background job. It matches the feed cap (maxArticles) so a typical

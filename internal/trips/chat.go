@@ -29,7 +29,7 @@ import (
 // chat_images.go). The conversation is deleted a month after the trip ends.
 
 // ChatModel answers trip chats.
-const ChatModel = "claude-sonnet-5-5"
+const ChatModel = "claude-sonnet-5-6"
 
 const (
 	chatHistory      = 20

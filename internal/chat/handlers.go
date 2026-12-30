@@ -20,6 +20,7 @@ import (
 // Keep this in sync with the model options offered in the chat header dropdown
 // (web/src/pages/Chat.tsx) and the Settings page (web/src/pages/Settings.tsx).
 var SupportedModels = map[string]bool{
+	"claude-fable-5-2":  true,
 	"claude-fable-5":    true,
 	"claude-opus-5-6":   true,
 	"claude-opus-5-5":   true,
@@ -27,7 +28,9 @@ var SupportedModels = map[string]bool{
 	"claude-opus-4-8":   true,
 	"claude-opus-4-7":   true,
 	"claude-opus-4-6":   true,
+	"claude-sonnet-5-6": true,
 	"claude-sonnet-4-6": true,
+	"claude-haiku-5-5":  true,
 	"claude-haiku-4-5":  true,
 }
 
@@ -68,7 +71,7 @@ func ListHandler(db *sql.DB) http.HandlerFunc {
 
 // CreateHandler creates a new conversation.
 // POST /api/chat/conversations
-// Body: {"model": "claude-sonnet-4-6"}
+// Body: {"model": "claude-sonnet-5-6"}
 func CreateHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
@@ -89,7 +92,7 @@ func CreateHandler(db *sql.DB) http.HandlerFunc {
 			if err == nil && SupportedModels[strings.TrimSpace(cfg.Model)] {
 				model = strings.TrimSpace(cfg.Model)
 			} else {
-				model = "claude-sonnet-4-6"
+				model = "claude-sonnet-5-6"
 			}
 		} else if !SupportedModels[model] {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported model"})

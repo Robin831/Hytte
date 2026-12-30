@@ -25,7 +25,7 @@ import (
 const (
 	// DefaultResearchModel is used until an admin picks another in the
 	// research settings.
-	DefaultResearchModel = "claude-sonnet-5-5"
+	DefaultResearchModel = "claude-sonnet-5-6"
 	defaultDailyBudget   = 5.0
 
 	raceResearchTimeout     = 8 * time.Minute
@@ -131,7 +131,7 @@ func researchConfig(ctx context.Context, db *sql.DB) (*training.ClaudeConfig, Re
 }
 
 // TranslationModel is the cheap model used for background translation.
-const TranslationModel = "claude-haiku-4-5-20251001"
+const TranslationModel = "claude-haiku-5-5"
 
 // BackgroundClaude returns a Claude config for small background jobs (e.g.
 // translating trip texts) with the given model, or an error when research is

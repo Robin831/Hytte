@@ -188,7 +188,7 @@ const strideDefaultModel = "claude-opus-5-6"
 //
 // It keys off the raw claude_model preference rather than cfg.Model on purpose:
 // training.LoadClaudeConfig has already substituted its own package-wide
-// default ("claude-sonnet-4-6") by the time the config reaches a caller, so an
+// default ("claude-sonnet-5-6") by the time the config reaches a caller, so an
 // `if cfg.Model == ""` check here can never fire and Stride would silently plan
 // on the cheaper model instead of the one this constant names.
 func applyStrideModelDefault(prefs map[string]string, cfg *training.ClaudeConfig) {

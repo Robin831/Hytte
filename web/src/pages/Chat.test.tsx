@@ -104,7 +104,7 @@ function makeConv(overrides: Partial<ConversationFixture> = {}): ConversationFix
     id: 1,
     user_id: 1,
     title: 'Existing chat',
-    model: 'claude-sonnet-4-6',
+    model: 'claude-sonnet-5-6',
     created_at: '2026-05-01T00:00:00Z',
     updated_at: '2026-05-01T00:00:00Z',
     ...overrides,
@@ -582,13 +582,13 @@ describe('Chat – model selector', () => {
     const select = screen.getByLabelText('Model') as HTMLSelectElement
     expect(select).toBeInTheDocument()
     // The active conversation's model is reflected as the selected value.
-    expect(select.value).toBe('claude-sonnet-4-6')
+    expect(select.value).toBe('claude-sonnet-5-6')
 
     const optionValues = Array.from(select.options).map(o => o.value)
-    expect(optionValues).toContain('claude-fable-5')
+    expect(optionValues).toContain('claude-fable-5-2')
     expect(optionValues).toContain('claude-opus-5-6')
-    expect(optionValues).toContain('claude-sonnet-4-6')
-    expect(optionValues).toContain('claude-haiku-4-5')
+    expect(optionValues).toContain('claude-sonnet-5-6')
+    expect(optionValues).toContain('claude-haiku-5-5')
     expect(optionValues).toHaveLength(4)
   })
 
@@ -644,7 +644,7 @@ describe('Chat – model selector', () => {
   })
 
   it('selecting a model before creating a conversation passes it in the POST body', async () => {
-    const created = makeConv({ id: 5, title: '', model: 'claude-haiku-4-5' })
+    const created = makeConv({ id: 5, title: '', model: 'claude-haiku-5-5' })
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
       if (url === '/api/chat/conversations' && init?.method === 'POST') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ conversation: created }) })
@@ -668,7 +668,7 @@ describe('Chat – model selector', () => {
     await waitFor(() => screen.getByLabelText('Model'))
     const select = screen.getByLabelText('Model') as HTMLSelectElement
     await act(async () => {
-      fireEvent.change(select, { target: { value: 'claude-haiku-4-5' } })
+      fireEvent.change(select, { target: { value: 'claude-haiku-5-5' } })
     })
 
     // Start a new conversation via the sidebar button.
@@ -682,7 +682,7 @@ describe('Chat – model selector', () => {
       )
       expect(postCall).toBeDefined()
       expect(JSON.parse((postCall![1] as RequestInit).body as string)).toEqual({
-        model: 'claude-haiku-4-5',
+        model: 'claude-haiku-5-5',
       })
     })
   })
