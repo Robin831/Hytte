@@ -1,0 +1,131 @@
+{
+  "title": "Gangesprint",
+  "tagline": "Gang to tall mellom 10 og 100 i hodet.",
+  "back": "Tilbake til Regnemester",
+  "tile": {
+    "title": "Gangesprint",
+    "blurb": "Lær å gange tosifrede tall raskt i hodet."
+  },
+  "tabs": {
+    "label": "Deler",
+    "learn": "Lær",
+    "practice": "Øv",
+    "stats": "Statistikk"
+  },
+  "technique": {
+    "eleven": {
+      "name": "Gange med 11",
+      "rule": "Legg sammen de to sifrene og sett summen mellom dem. Er summen 10 eller mer, fører du 1 i mente."
+    },
+    "tens": {
+      "name": "Samme tier, enere som blir 10",
+      "rule": "Gang tierne med tallet som er én større, og skriv enerne ganget med hverandre bak, som to sifre."
+    },
+    "square": {
+      "name": "Kvadrattall",
+      "rule": "Flytt det ene tallet ned og det andre opp til nærmeste tier. Gang dem, og legg til kvadratet av hvor langt du flyttet."
+    },
+    "hundred": {
+      "name": "Begge nær 100",
+      "rule": "Finn hvor mye hvert tall mangler på 100. Trekk det ene avviket fra det andre tallet: det er hundrerne. Legg til avvikene ganget med hverandre."
+    },
+    "teens": {
+      "name": "Begge mellom 11 og 19",
+      "rule": "Legg enerne i det ene tallet til det andre tallet og gang med 10. Legg til enerne ganget med hverandre."
+    },
+    "halve": {
+      "name": "Doble og halver",
+      "rule": "Doble tallet som slutter på 5, og halver partallet. Med 25 eller 75 deler du heller det andre tallet på 4 når det går opp."
+    },
+    "squares": {
+      "name": "Møtes på midten",
+      "rule": "Tallene ligger like langt fra en tier. Ta kvadratet av tieren og trekk fra kvadratet av avstanden."
+    },
+    "round": {
+      "name": "Rund opp og trekk fra",
+      "rule": "Rund tallet som slutter på 8 eller 9 opp til neste tier, gang, og trekk fra det du tok for mye."
+    },
+    "split": {
+      "name": "Fra venstre mot høyre",
+      "rule": "Del det ene tallet i tiere og enere. Gang tierdelen først, så enerdelen, og legg sammen."
+    },
+    "cross": {
+      "name": "Kryssgange",
+      "rule": "Tiere × tiere gir hundrere, de to kryssproduktene lagt sammen gir tiere, enere × enere gir enere."
+    }
+  },
+  "learn": {
+    "intro": "Det raske er å se først og regne etterpå: mange par har en snarvei. Let etter disse ovenfra, og gå fra venstre mot høyre når ingenting passer.",
+    "alwaysTitle": "Virker på alle tall",
+    "tricksTitle": "Snarveier",
+    "alwaysBody": "Begynn fra venstre med den største delen. Da trenger du bare å huske én sum underveis, og du har tidlig et godt overslag.",
+    "checkTitle": "Sjekk svaret",
+    "checkOnes": "Siste siffer: gang enerne. 47 × 36 må slutte på 2, fordi 7 × 6 = 42.",
+    "checkNines": "Tverrsum: legg sammen sifrene i hvert tall til du har ett siffer, og gang dem. Tverrsummen av svaret må bli den samme. 47 → 2 og 36 → 9, 2 × 9 = 18 → 9; 1692 → 18 → 9.",
+    "tryTitle": "Prøv to tall",
+    "tryFirst": "Første tall",
+    "trySecond": "Andre tall",
+    "tryInvalid": "Skriv to tall fra 10 til 99.",
+    "tryOther": "Andre måter"
+  },
+  "practice": {
+    "pickLevel": "Velg nivå",
+    "level1": "Steg for steg",
+    "level1Blurb": "Finn snarveien, og ta ett steg om gangen.",
+    "level2": "Øv på én teknikk",
+    "level2Blurb": "Gjenta én teknikk til den sitter.",
+    "level3": "Finn snarveien",
+    "level3Blurb": "Alle parene har en snarvei. Ingen klokke, hint er lov.",
+    "level4": "Alle tall",
+    "level4Blurb": "To tilfeldige tall med stoppeklokke. Hint er lov, men telles.",
+    "level5": "Mester",
+    "level5Blurb": "To tilfeldige tall, {{seconds}} sekunder, ingen hint.",
+    "drillLabel": "Teknikk å øve på",
+    "changeLevel": "Bytt nivå",
+    "stepOf": "Steg {{step}} av {{total}}",
+    "qTechnique": "Hvilken snarvei passer på {{a}} × {{b}}?",
+    "answerLabel": "Svaret ditt",
+    "submit": "Svar",
+    "hint": "Hint",
+    "noHints": "Ingen hint på dette nivået.",
+    "correct": "Riktig!",
+    "wrong": "Ikke helt. Det er {{answer}}.",
+    "timeUp": "Tiden er ute. Det var {{answer}}.",
+    "time": "{{seconds}} s",
+    "next": "Neste",
+    "nextKey": "Enter for neste",
+    "streak": "Rekke {{count}}",
+    "session": "{{correct}} / {{total}} denne økta",
+    "easiest": "Enkleste vei: {{technique}}",
+    "saveError": "Klarte ikke å lagre resultatet.",
+    "slip": {
+      "place": "Sifrene er riktige, men det er feil antall nuller. Ta et overslag først: tiere × tiere.",
+      "sign": "Det ser ut som du la til det du skulle trekke fra.",
+      "cross": "Det ser ut som du bare ganget tiere med tiere og enere med enere. Kryssproduktene mangler.",
+      "group": "Du bommet med nøyaktig ett av tallene: én gang for mye eller for lite.",
+      "carry": "Ser ut som en menteglipp i sammenleggingen.",
+      "ones": "Rask sjekk: siste siffer må stemme med enerne ganget med hverandre.",
+      "unknown": "Sammenlign med utregningen under.",
+      "timeout": "Tiden rant ut."
+    }
+  },
+  "stats": {
+    "empty": "Ingen resultater ennå. Spill noen runder.",
+    "level": "Nivå",
+    "technique": "Teknikk",
+    "attempts": "Svart",
+    "accuracy": "Riktig",
+    "median": "Median",
+    "best": "Beste",
+    "streak": "Rekke (beste)",
+    "techniquesTitle": "Per teknikk, svakeste først",
+    "slipsTitle": "Hvor det går galt",
+    "noSlips": "Ingen feil ennå.",
+    "recentTitle": "Siste",
+    "todayLine": "I dag: {{correct}} av {{attempts}} riktige",
+    "dailyTitle": "Siste 30 dager"
+  },
+  "errors": {
+    "load": "Klarte ikke å hente statistikk."
+  }
+}

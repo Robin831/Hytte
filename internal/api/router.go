@@ -29,6 +29,7 @@ import (
 	"github.com/Robin831/Hytte/internal/links"
 	"github.com/Robin831/Hytte/internal/livestream"
 	mathgame "github.com/Robin831/Hytte/internal/math"
+	"github.com/Robin831/Hytte/internal/multiply"
 	"github.com/Robin831/Hytte/internal/netatmo"
 	"github.com/Robin831/Hytte/internal/news"
 	"github.com/Robin831/Hytte/internal/notes"
@@ -990,6 +991,13 @@ func NewRouter(db *sql.DB) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireFeature(db, "dommedag"))
 				doomsday.RegisterRoutes(r, db)
+			})
+
+			// Gangesprint — mental multiplication of two-digit numbers (part of
+			// Regnemester's page), gated by its own "gangesprint" feature.
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequireFeature(db, "gangesprint"))
+				multiply.RegisterRoutes(r, db)
 			})
 
 			// Verksted — codename for the Christmas presents planner, gated by

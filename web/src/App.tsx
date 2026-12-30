@@ -81,6 +81,7 @@ import TripsPage from './pages/trips/TripsPage'
 import TripPage from './pages/trips/TripPage'
 import Verksted from './pages/Verksted'
 import Doomsday from './pages/Doomsday'
+import Multiply from './pages/Multiply'
 import HomeworkPage from './pages/HomeworkPage'
 import HomeworkChat from './pages/HomeworkChat'
 import HomeworkSettings from './pages/HomeworkSettings'
@@ -741,6 +742,14 @@ function MainLayout() {
             element={
               <FeatureRoute feature="dommedag">
                 <Doomsday />
+              </FeatureRoute>
+            }
+          />
+          <Route
+            path="/math/gangesprint"
+            element={
+              <FeatureRoute feature="gangesprint">
+                <Multiply />
               </FeatureRoute>
             }
           />

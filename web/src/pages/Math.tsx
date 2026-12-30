@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { ParseKeys } from 'i18next'
-import { Calculator, CalendarDays, Timer, Zap, Target, Trophy, Award } from 'lucide-react'
+import { Calculator, CalendarDays, Grid3x3, Timer, Zap, Target, Trophy, Award } from 'lucide-react'
 import { useAuth } from '../auth'
 import MathSummary from './MathSummary'
 
@@ -22,6 +22,7 @@ const modes: ModeTile[] = [
 export default function MathLanding() {
   const { t } = useTranslation('regnemester')
   const { t: td } = useTranslation('doomsday')
+  const { t: tm } = useTranslation('multiply')
   const { hasFeature } = useAuth()
 
   return (
@@ -87,6 +88,22 @@ export default function MathLanding() {
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base sm:text-lg font-semibold text-white mb-1">{td('tile.title')}</h3>
                   <p className="text-sm text-gray-400">{td('tile.blurb')}</p>
+                </div>
+              </div>
+            </Link>
+          )}
+          {hasFeature('gangesprint') && (
+            <Link
+              to="/math/gangesprint"
+              className="block rounded-lg border p-4 sm:p-5 transition-colors border-gray-700 bg-gray-800 hover:border-blue-500 hover:bg-gray-800/80 cursor-pointer"
+            >
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="p-2 rounded-md shrink-0 bg-blue-500/15 text-blue-400">
+                  <Grid3x3 size={28} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base sm:text-lg font-semibold text-white mb-1">{tm('tile.title')}</h3>
+                  <p className="text-sm text-gray-400">{tm('tile.blurb')}</p>
                 </div>
               </div>
             </Link>

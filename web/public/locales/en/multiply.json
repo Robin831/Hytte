@@ -1,0 +1,131 @@
+{
+  "title": "Times Sprint",
+  "tagline": "Multiply any two numbers between 10 and 100 in your head.",
+  "back": "Back to Regnemester",
+  "tile": {
+    "title": "Times Sprint",
+    "blurb": "Learn to multiply two-digit numbers in your head, fast."
+  },
+  "tabs": {
+    "label": "Sections",
+    "learn": "Learn",
+    "practice": "Practice",
+    "stats": "Stats"
+  },
+  "technique": {
+    "eleven": {
+      "name": "Times 11",
+      "rule": "Add the two digits and put the sum between them. If the sum is 10 or more, carry the 1."
+    },
+    "tens": {
+      "name": "Same tens, ones make 10",
+      "rule": "Multiply the tens digit by one more than itself, then write the product of the ones after it, as two digits."
+    },
+    "square": {
+      "name": "Squares",
+      "rule": "Move one number down and the other up to the nearest ten. Multiply those, then add the square of how far you moved."
+    },
+    "hundred": {
+      "name": "Both near 100",
+      "rule": "Find how far each is below 100. Subtract one gap from the other number: those are the hundreds. Then add the gaps multiplied together."
+    },
+    "teens": {
+      "name": "Both in the teens",
+      "rule": "Add the ones of one number to the other number and multiply by 10. Then add the ones multiplied together."
+    },
+    "halve": {
+      "name": "Double and halve",
+      "rule": "Double the number ending in 5 and halve the even one. With 25 or 75, divide the other number by 4 instead when you can."
+    },
+    "squares": {
+      "name": "Meet in the middle",
+      "rule": "The numbers are equally far from a ten. Square that ten, then subtract the square of the distance."
+    },
+    "round": {
+      "name": "Round up, then subtract",
+      "rule": "Round the number ending in 8 or 9 up to the next ten, multiply, then subtract what you added too much."
+    },
+    "split": {
+      "name": "Left to right",
+      "rule": "Split one number into tens and ones. Multiply the tens part first, then the ones part, and add."
+    },
+    "cross": {
+      "name": "Crosswise",
+      "rule": "Tens × tens gives hundreds, the two cross products added give tens, ones × ones gives ones."
+    }
+  },
+  "learn": {
+    "intro": "The fast way is to look first and calculate second: many pairs have a shortcut. Look for these from the top, and use left to right when nothing fits.",
+    "alwaysTitle": "Works for every pair",
+    "tricksTitle": "Shortcuts",
+    "alwaysBody": "Work from the left, biggest part first. You only have to remember one running total, and you have a good estimate early.",
+    "checkTitle": "Check yourself",
+    "checkOnes": "Last digit: multiply the ones digits. 47 × 36 has to end in 2, because 7 × 6 = 42.",
+    "checkNines": "Digit sums: add up the digits of each number until one digit is left, and multiply those. The answer's digit sum has to match. 47 → 2 and 36 → 9, 2 × 9 = 18 → 9; 1692 → 18 → 9.",
+    "tryTitle": "Try a pair",
+    "tryFirst": "First number",
+    "trySecond": "Second number",
+    "tryInvalid": "Type two numbers from 10 to 99.",
+    "tryOther": "Other ways"
+  },
+  "practice": {
+    "pickLevel": "Pick a level",
+    "level1": "Step by step",
+    "level1Blurb": "Find the shortcut, then do one step at a time.",
+    "level2": "Drill one technique",
+    "level2Blurb": "Repeat one technique until it sticks.",
+    "level3": "Spot the shortcut",
+    "level3Blurb": "Every pair has a shortcut. No clock, hints allowed.",
+    "level4": "Any pair",
+    "level4Blurb": "Any two numbers, with a stopwatch. Hints are allowed but counted.",
+    "level5": "Master",
+    "level5Blurb": "Any two numbers, {{seconds}} seconds, no hints.",
+    "drillLabel": "Technique to practise",
+    "changeLevel": "Change level",
+    "stepOf": "Step {{step}} of {{total}}",
+    "qTechnique": "Which shortcut fits {{a}} × {{b}}?",
+    "answerLabel": "Your answer",
+    "submit": "Answer",
+    "hint": "Hint",
+    "noHints": "No hints on this level.",
+    "correct": "Correct!",
+    "wrong": "Not quite. It's {{answer}}.",
+    "timeUp": "Time's up. It was {{answer}}.",
+    "time": "{{seconds}} s",
+    "next": "Next",
+    "nextKey": "Enter for next",
+    "streak": "Streak {{count}}",
+    "session": "{{correct}} / {{total}} this session",
+    "easiest": "Easiest way: {{technique}}",
+    "saveError": "Couldn't save the result.",
+    "slip": {
+      "place": "The digits are right, but a zero is off. Estimate first: tens × tens.",
+      "sign": "It looks like you added the correction. Here it has to be subtracted.",
+      "cross": "It looks like you only multiplied tens with tens and ones with ones. The cross products are missing.",
+      "group": "You're off by exactly one of the numbers: one group too many or too few.",
+      "carry": "Looks like a carry slip when adding.",
+      "ones": "Quick check: the last digit has to match the ones digits multiplied.",
+      "unknown": "Compare with the working below.",
+      "timeout": "Time ran out."
+    }
+  },
+  "stats": {
+    "empty": "No results yet. Play a few rounds.",
+    "level": "Level",
+    "technique": "Technique",
+    "attempts": "Answered",
+    "accuracy": "Correct",
+    "median": "Median",
+    "best": "Best",
+    "streak": "Streak (best)",
+    "techniquesTitle": "By technique, weakest first",
+    "slipsTitle": "Where it goes wrong",
+    "noSlips": "No mistakes yet.",
+    "recentTitle": "Recent",
+    "todayLine": "Today: {{correct}} of {{attempts}} correct",
+    "dailyTitle": "Last 30 days"
+  },
+  "errors": {
+    "load": "Couldn't load the stats."
+  }
+}

@@ -3657,6 +3657,24 @@ func createSchema(db *sql.DB) error {
 		);
 		CREATE INDEX IF NOT EXISTS idx_doomsday_attempts_user ON doomsday_attempts(user_id, level, created_at);
 
+		-- Gangesprint: mental multiplication of two numbers between 10 and 100.
+		-- technique is the easiest one for the pair; answer -1 = time ran out.
+		CREATE TABLE IF NOT EXISTS multiply_attempts (
+			id          INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			level       INTEGER NOT NULL,
+			technique   TEXT NOT NULL,
+			a           INTEGER NOT NULL,
+			b           INTEGER NOT NULL,
+			answer      INTEGER NOT NULL,
+			correct     INTEGER NOT NULL,
+			response_ms INTEGER NOT NULL,
+			hints       INTEGER NOT NULL DEFAULT 0,
+			slip        TEXT NOT NULL DEFAULT '',
+			created_at  TIMESTAMP NOT NULL
+		);
+		CREATE INDEX IF NOT EXISTS idx_multiply_attempts_user ON multiply_attempts(user_id, created_at);
+
 		-- Verksted (codename for the Christmas presents planner): people to
 		-- give to, their wishes, the gifts planned per season (year), and
 		-- budgets. Names and free text are encrypted.

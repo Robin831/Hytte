@@ -46,6 +46,7 @@ var FeatureDefaults = map[string]bool{
 	"trips":          false,
 	"verksted":       false,
 	"dommedag":       false,
+	"gangesprint":    false,
 }
 
 // FeatureKeys is a sorted list of all known feature keys, used for stable
