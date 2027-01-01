@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MessageSquare, X, PhoneIncoming, PhoneMissed } from 'lucide-react'
+import { MessageSquare, X, PhoneIncoming } from 'lucide-react'
 import { useAuth } from '../../auth'
 import { useKeyboardInset } from '../../hooks/useKeyboardInset'
 import CallOverlay from './CallOverlay'
@@ -13,7 +13,6 @@ import { useFamilyChat } from './FamilyChatContext'
 import {
   useFamilyChatStream,
   type ChatMessage,
-  type MissedCallEntry,
 } from './useFamilyChatStream'
 import { useChatMembers } from './useChatMembers'
 import { useMessageActions } from './useMessageActions'
@@ -81,7 +80,7 @@ export default function ChatView({ conversationId, onBack }: ChatViewProps) {
   })
 
   // The conversation's data feed: initial load, the SSE reader with reconnect +
-  // gap-fill, connection status, typing indicators and missed-call synthesis.
+  // gap-fill, connection status, and typing indicators.
   // Call signalling frames are forwarded to the two call hooks above rather than
   // handled inside the stream, so neither hook needs to know about transport.
   const {
@@ -93,12 +92,9 @@ export default function ChatView({ conversationId, onBack }: ChatViewProps) {
     connStatus,
     justReconnected,
     typingUsers,
-    missedCalls,
-    setMissedCalls,
   } = useFamilyChatStream({
     conversationId,
     userId: user?.id,
-    callKind: voiceCall.callKind,
     onSignal: voiceCall.handleSignalEvent,
     onGroupSignal: groupCall.handleSignalEvent,
     // The stream keeps these callbacks in refs it refreshes every render, so
@@ -287,18 +283,45 @@ export default function ChatView({ conversationId, onBack }: ChatViewProps) {
     void groupCall.startCall(kind)
   }, [canGroupCall, groupCall])
 
-  const handleCallBack = useCallback((entry: MissedCallEntry) => {
-    // Dismiss the row first so a successful call doesn't leave an obsolete
-    // missed-call entry behind in the message list.
-    setMissedCalls(prev => prev.filter(m => m.callId !== entry.callId))
-    // Use the kind from the original missed call so a video call-back
-    // correctly starts as video, not a downgraded voice call.
-    handleStartCall(entry.kind)
-  }, [handleStartCall, setMissedCalls])
+  // Calls back the way they called: a missed video call starts as video.
+  const handleCallBack = useCallback((kind: CallKind) => {
+    if (canGroupCall) handleStartGroupCall(kind)
+    else handleStartCall(kind)
+  }, [canGroupCall, handleStartCall, handleStartGroupCall])
 
-  const dismissMissedCall = useCallback((callId: string) => {
-    setMissedCalls(prev => prev.filter(m => m.callId !== callId))
-  }, [setMissedCalls])
+  // A tapped notification for an open chat page lands here (see sw.js).
+  // Loading the page afresh gets a live connection, which a phone may have
+  // dropped while the app was in the background — but never during a call.
+  const inCallRef = useRef(false)
+  useEffect(() => {
+    inCallRef.current = (voiceCall.state !== 'idle' && voiceCall.state !== 'ended') || groupCall.state !== 'idle'
+  })
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as { type?: string, url?: string } | null
+      if (data?.type !== 'chat-open' || !data.url || inCallRef.current) return
+      const url = new URL(data.url, window.location.origin)
+      if (url.origin === window.location.origin) window.location.assign(url.href)
+    }
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
+  }, [])
+
+  // Opening a conversation clears its notifications on this device.
+  useEffect(() => {
+    if (conversationId === null) return
+    const clear = async () => {
+      if (document.visibilityState !== 'visible') return
+      const registration = await navigator.serviceWorker?.getRegistration('/sw.js')
+      for (const tag of [`familychat-${conversationId}`, `familychat-call-${conversationId}`]) {
+        for (const n of (await registration?.getNotifications?.({ tag })) ?? []) n.close()
+      }
+    }
+    const run = () => { void clear().catch(() => {}) }
+    run()
+    document.addEventListener('visibilitychange', run)
+    return () => document.removeEventListener('visibilitychange', run)
+  }, [conversationId])
 
   if (conversationId === null) {
     return (
@@ -359,40 +382,8 @@ export default function ChatView({ conversationId, onBack }: ChatViewProps) {
         onSaveEdit={saveEdit}
         onCancelEdit={cancelEdit}
         onRetry={retryFailedMessage}
+        onCallBack={canCall || canGroupCall ? handleCallBack : undefined}
       >
-        {!loading && !error && missedCalls.map(entry => (
-          <div
-            key={`missed-call-${entry.callId}`}
-            className="flex justify-center"
-            data-testid={`missed-call-${entry.callId}`}
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-red-900/30 border border-red-700/50 text-red-200 text-xs">
-              <PhoneMissed size={14} aria-hidden="true" />
-              <span>{t('call.missedFrom', { name: peerLabel(entry.fromUserId) })}</span>
-              {canCall && (
-                <button
-                  type="button"
-                  onClick={() => handleCallBack(entry)}
-                  className="px-2 py-0.5 rounded-md bg-red-800/50 hover:bg-red-700/60 text-red-100 text-[11px] font-medium cursor-pointer"
-                  data-testid={`missed-call-back-${entry.callId}`}
-                >
-                  {t('call.callBack')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => dismissMissedCall(entry.callId)}
-                aria-label={t('call.dismiss')}
-                title={t('call.dismiss')}
-                className="p-0.5 text-red-300 hover:text-red-100 cursor-pointer"
-                data-testid={`missed-call-dismiss-${entry.callId}`}
-              >
-                <X size={12} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        ))}
-
         {readMarkers.seenByLabels.length > 0 && (
           <div
             className="flex justify-end px-1 text-[11px] text-gray-500"

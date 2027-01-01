@@ -4,15 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
-	"net/url"
 	"strings"
+	"time"
 
 	"github.com/Robin831/Hytte/internal/auth"
-	"github.com/Robin831/Hytte/internal/push"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -189,31 +187,29 @@ func callOfferHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync bo
 			}
 		}
 
+		offer := Event{
+			Type: EventCallOffer,
+			Data: withTarget(callOfferRelayPayload(convID, user.ID, callID, kind, data), to),
+		}
 		if hub != nil {
-			hub.Publish(convID, Event{
-				Type: EventCallOffer,
-				Data: withTarget(callOfferRelayPayload(convID, user.ID, callID, kind, data), to),
-			})
+			if to == 0 {
+				hub.startRinging(convID, user.ID, callID, offer, time.Now())
+			}
+			hub.Publish(convID, offer)
 		}
 
-		// Webpush wake-up — only to recipients who aren't already streaming
-		// the conversation. The same gating used by message delivery applies:
-		// a phone that already shows the chat doesn't need a banner. Targeted
-		// (group) offers skip this — the join endpoint already woke everyone.
-		if sender != nil && to == 0 {
-			senderName := senderDisplayName(user)
-			fire := func() {
-				notifyCallRecipients(db, hub, sender, convID, user.ID, callID, senderName)
+		// Ring the phones. Targeted (group) offers skip this — the join
+		// endpoint already woke everyone.
+		if to == 0 {
+			callerName := senderDisplayName(user)
+			if sender != nil {
+				inBackground(notifySync, func() {
+					notifyIncomingCall(db, sender, convID, user.ID, callID, callerName, NormalizeCallKind(kind), false)
+				})
 			}
-			if notifySync {
-				fire()
-			} else {
-				go func() {
-					pushSem <- struct{}{}
-					defer func() { <-pushSem }()
-					fire()
-				}()
-			}
+			time.AfterFunc(ringTimeout, func() {
+				giveUpRinging(db, hub, sender, convID, user.ID, callID, callerName)
+			})
 		}
 
 		w.WriteHeader(http.StatusNoContent)
@@ -255,6 +251,9 @@ func callAnswerHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 		}
 
 		if hub != nil {
+			if to == 0 {
+				hub.stopRinging(convID, callID)
+			}
 			hub.Publish(convID, Event{
 				Type: EventCallAnswer,
 				Data: withTarget(callRelayPayload(convID, user.ID, callID, data), to),
@@ -289,10 +288,14 @@ func callICEHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 		}
 
 		if hub != nil {
-			hub.Publish(convID, Event{
+			candidate := Event{
 				Type: EventCallICE,
 				Data: withTarget(callRelayPayload(convID, user.ID, callID, data), to),
-			})
+			}
+			if to == 0 {
+				hub.addRingingCandidate(convID, user.ID, callID, candidate)
+			}
+			hub.Publish(convID, candidate)
 		}
 
 		w.WriteHeader(http.StatusNoContent)
@@ -303,10 +306,10 @@ func callICEHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 // call was never answered the row transitions to 'missed' so the UI can show
 // a missed-call entry.
 func CallEndHandler(db *sql.DB) http.HandlerFunc {
-	return callEndHandler(db, DefaultHub())
+	return callEndHandler(db, DefaultHub(), defaultPushSender(db), false /* notify async */)
 }
 
-func callEndHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
+func callEndHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
 		convID, callID, ok := parseCallParams(w, r)
@@ -327,6 +330,7 @@ func callEndHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 			return
 		}
 
+		before, _ := GetCallStatus(db, convID, callID)
 		status, err := MarkEnded(db, convID, callID)
 		if err != nil {
 			if errors.Is(err, ErrCallNotFound) {
@@ -342,6 +346,7 @@ func callEndHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 		}
 
 		if hub != nil {
+			hub.stopRinging(convID, callID)
 			payload := callRelayPayload(convID, user.ID, callID, data)
 			// Surface the final status so clients can render the right history
 			// entry (ended vs missed) without an extra query.
@@ -352,6 +357,16 @@ func callEndHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 				Type: EventCallEnd,
 				Data: payload,
 			})
+		}
+
+		// The caller hung up before anyone answered. (When somebody declined,
+		// they know about the call.)
+		if before == CallStatusRinging && status == CallStatusMissed {
+			if callerID, callerName, err := callInitiator(db, convID, callID); err != nil {
+				log.Printf("familychat: call initiator conv=%d call=%s: %v", convID, callID, err)
+			} else if callerID == user.ID {
+				inBackground(notifySync, func() { announceMissedCall(db, hub, sender, convID, callerID, callID, callerName) })
+			}
 		}
 
 		w.WriteHeader(http.StatusNoContent)
@@ -408,35 +423,29 @@ func callJoinHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync boo
 			return
 		}
 
+		join := Event{
+			Type: EventCallJoin,
+			Data: map[string]any{
+				"conversation_id": convID,
+				"call_id":         callID,
+				"from_user_id":    user.ID,
+				"kind":            NormalizeCallKind(kind),
+			},
+		}
 		if hub != nil {
-			hub.Publish(convID, Event{
-				Type: EventCallJoin,
-				Data: map[string]any{
-					"conversation_id": convID,
-					"call_id":         callID,
-					"from_user_id":    user.ID,
-					"kind":            NormalizeCallKind(kind),
-				},
-			})
+			if len(peers) == 0 {
+				hub.startRinging(convID, user.ID, callID, join, time.Now())
+			}
+			hub.Publish(convID, join)
 		}
 
-		// Wake offline members so an unattended phone rings, the same way an
-		// incoming 1:1 offer does. Only the first joiner triggers a ring — once
-		// peers are present, later joins are people answering, not new calls.
+		// Only the first joiner rings the phones — once peers are present,
+		// later joins are people answering, not new calls.
 		if sender != nil && len(peers) == 0 {
-			senderName := senderDisplayName(user)
-			fire := func() {
-				notifyCallRecipientsBody(db, hub, sender, convID, user.ID, callID, senderName, "Group call")
-			}
-			if notifySync {
-				fire()
-			} else {
-				go func() {
-					pushSem <- struct{}{}
-					defer func() { <-pushSem }()
-					fire()
-				}()
-			}
+			callerName := senderDisplayName(user)
+			inBackground(notifySync, func() {
+				notifyIncomingCall(db, sender, convID, user.ID, callID, callerName, NormalizeCallKind(kind), true)
+			})
 		}
 
 		writeJSON(w, http.StatusOK, map[string]any{
@@ -452,10 +461,10 @@ func callJoinHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync boo
 // participant leaves, the call envelope is finalised and a call_end is relayed
 // so any in-app "active group call" banner clears.
 func CallLeaveHandler(db *sql.DB) http.HandlerFunc {
-	return callLeaveHandler(db, DefaultHub())
+	return callLeaveHandler(db, DefaultHub(), defaultPushSender(db), false /* notify async */)
 }
 
-func callLeaveHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
+func callLeaveHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := auth.UserFromContext(r.Context())
 		convID, callID, ok := parseCallParams(w, r)
@@ -485,6 +494,7 @@ func callLeaveHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 			// Room emptied — broadcast a terminal call_end so non-participants'
 			// "join group call" banners disappear and history reflects the end.
 			if remaining == 0 {
+				hub.stopRinging(convID, callID)
 				payload := map[string]any{
 					"conversation_id": convID,
 					"call_id":         callID,
@@ -497,53 +507,11 @@ func callLeaveHandler(db *sql.DB, hub *Hub) http.HandlerFunc {
 			}
 		}
 
+		if finalStatus == CallStatusMissed {
+			callerName := senderDisplayName(user)
+			inBackground(notifySync, func() { announceMissedCall(db, hub, sender, convID, user.ID, callID, callerName) })
+		}
+
 		w.WriteHeader(http.StatusNoContent)
-	}
-}
-
-// notifyCallRecipients fans a high-priority webpush notification out to every
-// conversation member except the initiator who is not already subscribed via
-// SSE. The tag is keyed on conversation_id so a fresh incoming call replaces
-// any stale call banner on the recipient's device rather than stacking up.
-func notifyCallRecipients(db *sql.DB, hub *Hub, sender PushSenderFunc, convID, initiatorID int64, callID, initiatorName string) {
-	notifyCallRecipientsBody(db, hub, sender, convID, initiatorID, callID, initiatorName, "Incoming call")
-}
-
-// notifyCallRecipientsBody is the shared fan-out used by both 1:1 calls
-// ("Incoming call") and group calls ("Group call"). The body text is the only
-// thing that differs; the tag stays keyed on conversation_id so a fresh ring
-// replaces any stale banner rather than stacking.
-func notifyCallRecipientsBody(db *sql.DB, hub *Hub, sender PushSenderFunc, convID, initiatorID int64, callID, initiatorName, body string) {
-	members, err := listMemberIDs(db, convID)
-	if err != nil {
-		log.Printf("familychat: notify call: list members conv=%d: %v", convID, err)
-		return
-	}
-
-	// callID is client-supplied; QueryEscape so values containing reserved
-	// URL characters (or stray '?'/'&'/spaces) cannot break the deep link.
-	note := push.Notification{
-		Title:   initiatorName,
-		Body:    body,
-		URL:     fmt.Sprintf("/familychat/%d?call=%s", convID, url.QueryEscape(callID)),
-		Tag:     fmt.Sprintf("familychat-call-%d", convID),
-		Urgency: "high",
-	}
-	payload, err := json.Marshal(note)
-	if err != nil {
-		log.Printf("familychat: notify call: marshal payload conv=%d: %v", convID, err)
-		return
-	}
-
-	for _, uid := range members {
-		if uid == initiatorID {
-			continue
-		}
-		if hub != nil && hub.HasSubscriber(uid, convID) {
-			continue
-		}
-		if err := sender(uid, payload); err != nil {
-			log.Printf("familychat: notify call: send to user=%d conv=%d: %v", uid, convID, err)
-		}
 	}
 }

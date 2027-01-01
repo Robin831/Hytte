@@ -28,7 +28,7 @@ func groupCallsRouter(t *testing.T, db *sql.DB, hub *Hub, sender PushSenderFunc,
 		})
 	})
 	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/join", callJoinHandler(db, hub, sender, true))
-	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/leave", callLeaveHandler(db, hub))
+	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/leave", callLeaveHandler(db, hub, sender, true))
 	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/offer", callOfferHandler(db, hub, sender, true))
 	return r
 }
@@ -191,7 +191,7 @@ func TestCallJoinHandler_ReturnsParticipantsAndPublishes(t *testing.T) {
 	expectCallEvent(t, carolSub, EventCallJoin, "g9")
 }
 
-func TestCallJoinHandler_FirstJoinRingsOfflineMembers(t *testing.T) {
+func TestCallJoinHandler_FirstJoinRingsEveryoneElse(t *testing.T) {
 	db := setupTestDB(t)
 	makeUser(t, db, 1, "alice@example.com")
 	makeUser(t, db, 2, "bob@example.com")
@@ -199,7 +199,7 @@ func TestCallJoinHandler_FirstJoinRingsOfflineMembers(t *testing.T) {
 	convID := seedConversation(t, db, 1, "Family", 2, 3)
 
 	hub := NewHub()
-	// Bob is live on SSE — push must skip him; carol is offline and gets rung.
+	// Bob has the chat open, carol doesn't; both are rung.
 	bobSub := hub.Subscribe(2, convID)
 	defer hub.Unsubscribe(convID, bobSub)
 	go func() {
@@ -223,8 +223,8 @@ func TestCallJoinHandler_FirstJoinRingsOfflineMembers(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(rung) != 1 || rung[0] != 3 {
-		t.Errorf("rung=%v, want [3] (offline member only)", rung)
+	if len(rung) != 2 || rung[0] != 2 || rung[1] != 3 {
+		t.Errorf("rung=%v, want [2 3]", rung)
 	}
 }
 

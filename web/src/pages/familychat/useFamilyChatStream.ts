@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetSta
 import { useTranslation } from 'react-i18next'
 import type { ChatConnectionState } from '../../components/ConnectionStatus'
 import { applyReactionEvent, type ReactionMap } from './api'
-import type { CallKind, CallSignalEventName, CallSignalPayload } from './voice/useVoiceCall'
+import type { CallSignalEventName, CallSignalPayload } from './voice/useVoiceCall'
 import type { GroupSignalEventName } from './voice/useGroupCall'
 
 // useFamilyChatStream owns everything about a Family Chat conversation's data
 // feed: the initial conversation + message load, the long-lived SSE reader,
 // reconnect with exponential backoff, gap-fill (backfill-since-lastId) after a
-// drop, the connection-status flags, the typing-user map with its expiry sweep,
-// and missed-call synthesis.
+// drop, the connection-status flags and the typing-user map with its expiry sweep,
+// with nothing call-related kept here: a missed call is an ordinary message.
 //
 // Voice/group call signalling is *not* handled here — call_* frames are routed
 // out through the injected onSignal / onGroupSignal callbacks (kept in refs so a
@@ -52,19 +52,6 @@ export interface ChatMessage {
   // in flight, 'failed' once it errors (tap to retry). Absent for authoritative
   // (reconciled or server-loaded) messages.
   status?: 'sending' | 'failed'
-}
-
-// MissedCallEntry is an inbound call the recipient never answered — surfaced as
-// a tombstone row in the message list with a call-back button. Only synthesised
-// for calls where the local user was the callee (a missed call we placed
-// ourselves isn't useful history for us).
-export interface MissedCallEntry {
-  callId: string
-  fromUserId: number
-  receivedAt: string
-  // kind mirrors the call-kind from the original offer so call-back can
-  // match the modality (voice → voice, video → video).
-  kind: CallKind
 }
 
 // Wire shapes for the non-call SSE frames. They mirror what the server
@@ -138,14 +125,8 @@ export function reconcileMessage(
 export interface UseFamilyChatStreamOptions {
   conversationId: number | null
   // userId is the signed-in user's id. Used to compute the `me` flag on
-  // reactions, to ignore our own typing echo, and to decide whether a missed
-  // call was inbound.
+  // reactions and to ignore our own typing echo.
   userId: number | undefined
-  // callKind mirrors the 1:1 voice-call hook's current call kind so a missed
-  // call records the right modality. The stream also updates its own shadow of
-  // this value synchronously when a call_offer arrives, because a same-frame
-  // call_end (a missed call) lands before React can flush a render.
-  callKind: CallKind
   // onSignal receives 1:1 call signalling frames (2-member conversations).
   onSignal: (event: CallSignalEventName, payload: CallSignalPayload) => void | Promise<void>
   // onGroupSignal receives mesh call signalling frames (3+ member conversations).
@@ -174,8 +155,6 @@ export interface UseFamilyChatStreamApi {
   // recent typing signal. A sweep drops entries older than ~5s so the indicator
   // clears on its own when the other side stops composing.
   typingUsers: Map<number, number>
-  missedCalls: MissedCallEntry[]
-  setMissedCalls: Dispatch<SetStateAction<MissedCallEntry[]>>
   // lastIdRef is the highest message id rendered for the current conversation.
   // It seeds the gap-fill query on reconnect and is exposed so callers can read
   // the resume watermark (tests assert on it).
@@ -183,7 +162,7 @@ export interface UseFamilyChatStreamApi {
 }
 
 export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFamilyChatStreamApi {
-  const { conversationId, userId, callKind } = options
+  const { conversationId, userId } = options
   const { t } = useTranslation('familyChat')
 
   const [conversation, setConversation] = useState<Conversation | null>(null)
@@ -203,7 +182,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
   // justReconnected briefly flips true right after the stream recovers from a
   // drop so the header can flash a "Connected" confirmation, then auto-clears.
   const [justReconnected, setJustReconnected] = useState(false)
-  const [missedCalls, setMissedCalls] = useState<MissedCallEntry[]>([])
   const [typingUsers, setTypingUsers] = useState<Map<number, number>>(new Map())
 
   // lastIdRef is the highest message id this client has rendered for the
@@ -221,11 +199,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
   const readReceiptRef = useRef(options.onReadReceipt)
   const conversationOpenRef = useRef(options.onConversationOpen)
   const conversationCloseRef = useRef(options.onConversationClose)
-  // callKindRef shadows the 1:1 hook's callKind — the hook resets it
-  // synchronously inside tearDown before the next render, so capturing it at
-  // the top of the SSE dispatch path preserves the correct value even when
-  // call_end arrives immediately after call_offer.
-  const callKindRef = useRef<CallKind>(callKind)
   useEffect(() => { currentUserIdRef.current = userId }, [userId])
   useEffect(() => { conversationRef.current = conversation }, [conversation])
   useEffect(() => {
@@ -234,7 +207,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
     readReceiptRef.current = options.onReadReceipt
     conversationOpenRef.current = options.onConversationOpen
     conversationCloseRef.current = options.onConversationClose
-    callKindRef.current = callKind
   })
 
   // Load conversation metadata + initial messages, then subscribe to the SSE
@@ -274,7 +246,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
     setConversation(null)
     setConnStatus(browserOffline ? 'offline' : 'connecting')
     setJustReconnected(false)
-    setMissedCalls([])
     setTypingUsers(new Map())
     lastIdRef.current = 0
     conversationOpenRef.current?.()
@@ -478,41 +449,7 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
             payload as unknown as CallSignalPayload,
           )
         } else if (conversationRef.current?.member_ids.length === 2) {
-          // Route call signalling into the voice-call hook. We also
-          // track missed calls locally so the bubble area can render
-          // a tombstone-style row with a call-back button: a
-          // call_end with status=missed from someone other than us
-          // means we never picked up.
           const callPayload = payload as unknown as CallSignalPayload
-          // Synchronously update callKindRef when we see a call_offer so that
-          // a same-iteration call_end (e.g. missed) captures the correct kind
-          // without waiting for a React render to flush the effect above.
-          if (eventName === 'call_offer' && callPayload?.kind) {
-            callKindRef.current = callPayload.kind
-          }
-          if (
-            eventName === 'call_end'
-            && callPayload?.status === 'missed'
-            && callPayload?.from_user_id !== undefined
-            && callPayload.from_user_id !== currentUserIdRef.current
-          ) {
-            // Capture the call kind before the signal callback fires
-            // tearDown (which resets the hook's callKind synchronously). This
-            // preserves video vs voice so call-back matches the modality.
-            const capturedKind = callKindRef.current
-            setMissedCalls(prev => {
-              if (prev.some(m => m.callId === callPayload.call_id)) return prev
-              return [
-                ...prev,
-                {
-                  callId: callPayload.call_id,
-                  fromUserId: callPayload.from_user_id,
-                  receivedAt: new Date().toISOString(),
-                  kind: capturedKind,
-                },
-              ]
-            })
-          }
           void signalRef.current(
             eventName as CallSignalEventName,
             callPayload,
@@ -719,7 +656,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
       // 'reconnecting' after the view unmounts or switches conversation.
       setConnStatus('connecting')
       setJustReconnected(false)
-      setMissedCalls([])
       setTypingUsers(new Map())
       lastIdRef.current = 0
     }
@@ -756,8 +692,6 @@ export function useFamilyChatStream(options: UseFamilyChatStreamOptions): UseFam
     connStatus,
     justReconnected,
     typingUsers,
-    missedCalls,
-    setMissedCalls,
     lastIdRef,
   }
 }

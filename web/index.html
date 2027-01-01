@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/hytte-icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
+    <script>
+      // The family chat installs as an app of its own. The browser reads the
+      // manifest before the page's code runs, so choose it here.
+      if (/^\/family-chat(\/|$)/.test(location.pathname)) {
+        document.querySelector('link[rel="manifest"]').href = '/chat-manifest.json'
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#030712" />
     <title>Hytte</title>

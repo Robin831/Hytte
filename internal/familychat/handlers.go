@@ -364,21 +364,11 @@ func postMessageHandler(db *sql.DB, hub *Hub, sender PushSenderFunc, notifySync 
 			hub.Publish(convID, Event{Type: EventMessageNew, ID: msg.ID, Data: map[string]any{"message": msg}})
 		}
 
-		// Fan webpush out to recipients who are not currently on SSE. Done
-		// after the DB write and hub publish so the recipient cannot get a
-		// notification for a message that failed to persist.
+		// After the DB write and hub publish, so nobody is notified of a
+		// message that failed to persist.
 		if sender != nil {
 			senderName := senderDisplayName(user)
-			if notifySync {
-				notifyOfflineRecipients(db, hub, sender, convID, msg, senderName)
-			} else {
-				sn := senderName
-				go func() {
-					pushSem <- struct{}{}
-					defer func() { <-pushSem }()
-					notifyOfflineRecipients(db, hub, sender, convID, msg, sn)
-				}()
-			}
+			inBackground(notifySync, func() { notifyNewMessage(db, sender, convID, msg, senderName) })
 		}
 
 		writeJSON(w, http.StatusCreated, map[string]any{"message": msg})

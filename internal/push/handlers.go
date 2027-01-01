@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -214,6 +215,19 @@ func TestNotificationHandler(db *sql.DB, httpClient *http.Client) http.HandlerFu
 			Body:  "If you can read this, push notifications are working!",
 			URL:   "/settings",
 			Tag:   "test-notification",
+		}
+		// A page can send its own wording, in the user's language. It only ever
+		// reaches the user's own devices.
+		var custom struct {
+			Title string `json:"title"`
+			Body  string `json:"body"`
+			URL   string `json:"url"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&custom); err == nil && custom.Title != "" {
+			notification.Title, notification.Body = custom.Title, custom.Body
+			if strings.HasPrefix(custom.URL, "/") {
+				notification.URL = custom.URL
+			}
 		}
 		payload, err := json.Marshal(notification)
 		if err != nil {

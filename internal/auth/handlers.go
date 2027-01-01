@@ -9,7 +9,9 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 
 	"golang.org/x/oauth2"
 )
@@ -46,6 +48,13 @@ func GoogleLoginHandler() http.HandlerFunc {
 			oauth2.SetAuthURLParam("include_granted_scopes", "true"),
 		}
 		q := r.URL.Query()
+		// Where to go afterwards; the chat app on a phone must not end up on
+		// the front page.
+		if next := localPath(q.Get("next")); next != "/" {
+			setNextCookie(w, next, 600)
+		} else {
+			setNextCookie(w, "", -1)
+		}
 		// Connecting the calendar (or an explicit re-consent) asks for the
 		// calendar scopes and a fresh refresh token.
 		if q.Get("calendar") == "1" || q.Get("prompt") == "consent" || q.Get("reauthorize") == "true" {
@@ -53,8 +62,7 @@ func GoogleLoginHandler() http.HandlerFunc {
 			opts = append(opts, oauth2.SetAuthURLParam("prompt", "consent"))
 		}
 
-		url := cfg.AuthCodeURL(state, opts...)
-		http.Redirect(w, r, url, http.StatusTemporaryRedirect)
+		http.Redirect(w, r, cfg.AuthCodeURL(state, opts...), http.StatusTemporaryRedirect)
 	}
 }
 
@@ -168,17 +176,16 @@ func GoogleCallbackHandler(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
-		http.SetCookie(w, &http.Cookie{
-			Name:     "session",
-			Value:    sessionToken,
-			Path:     "/",
-			Expires:  expiresAt,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-			Secure:   isSecure(),
-		})
+		setSessionCookie(w, sessionToken, expiresAt)
 
-		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+		next := "/"
+		if c, err := r.Cookie(nextCookie); err == nil {
+			if v, err := url.QueryUnescape(c.Value); err == nil {
+				next = localPath(v)
+			}
+			setNextCookie(w, "", -1)
+		}
+		http.Redirect(w, r, next, http.StatusTemporaryRedirect)
 	}
 }
 
@@ -228,6 +235,31 @@ func LogoutHandler(db *sql.DB) http.HandlerFunc {
 
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	}
+}
+
+const nextCookie = "oauth_next"
+
+func setNextCookie(w http.ResponseWriter, next string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     nextCookie,
+		Value:    url.QueryEscape(next),
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isSecure(),
+	})
+}
+
+// localPath returns next if it is a path on this site, otherwise "/", so a
+// crafted sign-in link can't send anyone elsewhere.
+func localPath(next string) string {
+	u, err := url.Parse(next)
+	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(u.Path, "/") ||
+		strings.HasPrefix(u.Path, "//") || strings.HasPrefix(u.Path, "/api/") || strings.ContainsAny(next, "\\\r\n\t") {
+		return "/"
+	}
+	return next
 }
 
 func generateState() (string, error) {

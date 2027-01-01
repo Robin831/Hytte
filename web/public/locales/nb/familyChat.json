@@ -118,7 +118,6 @@
     "ended": "Samtale avsluttet — {{duration}}",
     "missedFrom": "Tapt anrop fra {{name}}",
     "callBack": "Ring tilbake",
-    "dismiss": "Lukk",
     "filters": {
       "button": "Effekter",
       "title": "Videoeffekter",
@@ -138,7 +137,9 @@
       "title": "Gruppesamtale",
       "connecting": "Kobler til…",
       "waiting": "Venter på at andre blir med…"
-    }
+    },
+    "noAnswer": "Ikke svar",
+    "tryAgain": "Ring igjen"
   },
   "newModal": {
     "title": "Ny samtale",
@@ -154,5 +155,26 @@
       "loadMembers": "Klarte ikke å laste familiemedlemmer",
       "create": "Klarte ikke å opprette samtale"
     }
+  },
+  "openHytte": "Åpne Hytte",
+  "signIn": {
+    "hint": "Meldinger og anrop for familien.",
+    "button": "Logg inn med Google"
+  },
+  "notifications": {
+    "offTitle": "Slå på varsler",
+    "offHint": "Så du får vite når noen skriver eller ringer, også når chatten er lukket.",
+    "turnOn": "Slå på",
+    "offShort": "Varsler er av",
+    "blockedTitle": "Varsler er blokkert",
+    "blockedHint": "Tillat varsler for Hytte Chat i innstillingene på telefonen. På et barns telefon må kanskje en forelder tillate det i Family Link først.",
+    "onTitle": "Varsler er på",
+    "onHint": "Denne telefonen sier nå fra om meldinger og anrop.",
+    "testBody": "Det virker! Slik vises meldinger og anrop.",
+    "testSent": "Testmelding sendt. Den dukker opp om et øyeblikk.",
+    "testFailed": "Testmeldingen kunne ikke sendes.",
+    "testAgain": "Send en testmelding",
+    "failed": "Varsler kunne ikke slås på. Prøv igjen.",
+    "close": "Lukk"
   }
 }

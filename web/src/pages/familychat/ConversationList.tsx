@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, MessageSquarePlus } from 'lucide-react'
+import { Link } from 'react-router'
+import { House, Plus, MessageSquarePlus } from 'lucide-react'
 import { Skeleton } from '../../components/ui/skeleton'
 import { formatRelative } from './utils'
 import { useFamilyChat } from './FamilyChatContext'
+import ChatNotifications from './ChatNotifications'
+import { useIsChatApp } from './chatApp'
 
 interface ConversationListProps {
   selectedConversationId: number | null
@@ -30,6 +33,7 @@ export default function ConversationList({
 }: ConversationListProps) {
   const { t, i18n } = useTranslation('familyChat')
   const { refreshSignal } = useFamilyChat()
+  const chatApp = useIsChatApp()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -43,8 +47,6 @@ export default function ConversationList({
     const controller = new AbortController()
     ;(async () => {
       try {
-        setLoading(true)
-        setError('')
         const res = await fetch('/api/familychat/conversations', {
           credentials: 'include',
           signal: controller.signal,
@@ -52,6 +54,7 @@ export default function ConversationList({
         if (!res.ok) throw new Error('failed')
         const data = await res.json()
         setConversations(data.conversations ?? [])
+        setError('')
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') return
         setError(t('errors.failedToLoad'))
@@ -64,8 +67,13 @@ export default function ConversationList({
 
   return (
     <div className="flex flex-col h-full" data-testid="family-chat-conversation-list">
-      <header className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
-        <h1 className="text-lg font-semibold text-white">{t('title')}</h1>
+      <header className="flex items-center gap-2 px-4 py-3 border-b border-gray-800">
+        <h1 className="mr-auto text-lg font-semibold text-white">{t('title')}</h1>
+        {chatApp && (
+          <Link to="/" aria-label={t('openHytte')} title={t('openHytte')} className="p-1.5 text-gray-400 hover:text-white">
+            <House size={18} aria-hidden="true" />
+          </Link>
+        )}
         <button
           type="button"
           onClick={onNewConversation}
@@ -79,6 +87,8 @@ export default function ConversationList({
       </header>
 
       <div className="flex-1 overflow-y-auto">
+        <ChatNotifications />
+
         {loading && (
           <div className="p-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
             <span className="sr-only">{t('loading')}</span>
@@ -88,7 +98,7 @@ export default function ConversationList({
           </div>
         )}
 
-        {!loading && error && (
+        {!loading && error && conversations.length === 0 && (
           <div className="m-4 p-3 bg-red-900/40 border border-red-700 rounded-lg text-red-300 text-sm">
             {error}
           </div>
@@ -102,7 +112,7 @@ export default function ConversationList({
           </div>
         )}
 
-        {!loading && !error && conversations.length > 0 && (
+        {conversations.length > 0 && (
           <ul className="divide-y divide-gray-800" role="list">
             {conversations.map(conv => {
               const isSelected = conv.id === selectedConversationId

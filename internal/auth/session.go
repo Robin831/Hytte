@@ -22,7 +22,11 @@ func hashToken(token string) string {
 	return hex.EncodeToString(h[:])
 }
 
-const sessionDuration = 30 * 24 * time.Hour // 30 days
+// sessionDuration is how long a sign-in lasts without being used: every visit
+// moves the end forward (see renewSession), at most once a day.
+const sessionDuration = 30 * 24 * time.Hour
+
+const renewInterval = 24 * time.Hour
 
 // touchInterval is the minimum gap between last_seen_at writes for a session.
 // Every authenticated request would otherwise write to the sessions table.
@@ -153,6 +157,57 @@ func validateSession(db *sql.DB, token string) (int64, time.Time, error) {
 		return 0, time.Time{}, err
 	}
 	return userID, lastSeen.Time, nil
+}
+
+// renewSession moves a session's end to sessionDuration from now when it was
+// last moved more than renewInterval ago. It returns the new end, or the zero
+// time when nothing changed.
+func renewSession(db *sql.DB, token string, now time.Time) (time.Time, error) {
+	expiresAt := now.Add(sessionDuration)
+	res, err := db.Exec("UPDATE sessions SET expires_at = ? WHERE token = ? AND expires_at > ? AND expires_at < ?",
+		expiresAt, hashToken(token), now, expiresAt.Add(-renewInterval))
+	if err != nil {
+		return time.Time{}, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return time.Time{}, err
+	}
+	return expiresAt, nil
+}
+
+// sessionUser returns the user a request's session cookie belongs to, and
+// keeps the sign-in alive in both the database and the browser.
+func sessionUser(db *sql.DB, w http.ResponseWriter, r *http.Request) (*User, error) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		return nil, err
+	}
+	userID, err := ValidateSessionAndTouch(db, cookie.Value)
+	if err != nil {
+		return nil, err
+	}
+	user, err := GetUserByID(db, userID)
+	if err != nil {
+		return nil, err
+	}
+	if expiresAt, err := renewSession(db, cookie.Value, time.Now()); err != nil {
+		log.Printf("Warning: failed to renew session: %v", err)
+	} else if !expiresAt.IsZero() {
+		setSessionCookie(w, cookie.Value, expiresAt)
+	}
+	return user, nil
+}
+
+func setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    token,
+		Path:     "/",
+		Expires:  expiresAt,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isSecure(),
+	})
 }
 
 // TouchSession records that a session was used at the given time.

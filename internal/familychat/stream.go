@@ -123,6 +123,15 @@ func StreamHandler(hub *Hub, membership MembershipFn, backfill BackfillFn) http.
 			}
 		}
 
+		// A call may be ringing already — that is what brought them here if they
+		// came from its notification. A repeat of a live event does no harm.
+		for _, evt := range hub.ringingEvents(convID, user.ID, time.Now()) {
+			if err := writeEvent(w, evt); err != nil {
+				return
+			}
+		}
+		flusher.Flush()
+
 		ticker := time.NewTicker(heartbeatInterval)
 		defer ticker.Stop()
 

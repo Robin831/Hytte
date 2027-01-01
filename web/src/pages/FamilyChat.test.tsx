@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import FamilyChat from './FamilyChat'
 
 // ── Translation mock ──────────────────────────────────────────────────────────
@@ -72,6 +73,16 @@ const authState = {
 vi.mock('../auth', () => ({
   useAuth: () => authState,
 }))
+
+function renderChat(path = '/family-chat') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/family-chat/:conversationId?" element={<FamilyChat />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -172,7 +183,7 @@ describe('FamilyChat – initial render', () => {
       'GET /api/family/children': () => jsonOk({ children: [] }),
     }))
 
-    render(<FamilyChat />)
+    renderChat()
 
     // Sidebar header + conversation row
     expect(await screen.findByRole('heading', { name: 'Family Chat' })).toBeInTheDocument()
@@ -180,6 +191,21 @@ describe('FamilyChat – initial render', () => {
 
     // No conversation selected → ChatView shows the no-selection hint
     expect(screen.getByText('Pick a conversation')).toBeInTheDocument()
+  })
+
+  it('opens the conversation a notification links to, and goes back to the list', async () => {
+    const conv = makeConversation({ id: 1, name: 'Family Chat' })
+    vi.stubGlobal('fetch', makeFetch({
+      'GET /api/familychat/conversations': () => jsonOk({ conversations: [conv] }),
+      'GET /api/family/children': () => jsonOk({ children: [] }),
+      'GET /api/familychat/conversations/1': () => jsonOk({ conversation: conv }),
+      'GET /api/familychat/conversations/1/messages': () => jsonOk({ messages: [makeMessage({ body: 'From the link' })] }),
+      'GET /api/familychat/conversations/1/stream': () => neverEndingStream(),
+    }))
+    renderChat('/family-chat/1?call=abc')
+    expect(await screen.findByText('From the link')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to conversations' }))
+    expect(await screen.findByText('Pick a conversation')).toBeInTheDocument()
   })
 
   it('selecting a conversation loads its messages and shows the composer', async () => {
@@ -199,7 +225,7 @@ describe('FamilyChat – initial render', () => {
       'GET /api/familychat/conversations/1/stream': () => neverEndingStream(),
     }))
 
-    render(<FamilyChat />)
+    renderChat()
 
     // Pick the conversation row by clicking on the sidebar row (button).
     const row = await screen.findByRole('button', { name: /Family Chat/ })
@@ -236,7 +262,7 @@ describe('FamilyChat – sending a message', () => {
       },
     }))
 
-    render(<FamilyChat />)
+    renderChat()
     const row = await screen.findByRole('button', { name: /Family Chat/ })
     fireEvent.click(row)
     await waitFor(() => screen.getByText('No messages yet. Say hello!'))
@@ -270,7 +296,7 @@ describe('FamilyChat – SSE live updates', () => {
       'GET /api/familychat/conversations/1/stream': () => sse.response,
     }))
 
-    render(<FamilyChat />)
+    renderChat()
     const row = await screen.findByRole('button', { name: /Family Chat/ })
     fireEvent.click(row)
     await waitFor(() => screen.getByText('No messages yet. Say hello!'))
@@ -338,7 +364,7 @@ describe('FamilyChat – new conversation modal', () => {
       'GET /api/familychat/conversations/99/stream': () => neverEndingStream(),
     }))
 
-    render(<FamilyChat />)
+    renderChat()
 
     // Wait for the sidebar to render before clicking the "New conversation" button.
     await screen.findByText('Existing chat')

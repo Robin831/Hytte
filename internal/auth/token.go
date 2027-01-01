@@ -80,19 +80,7 @@ func RequireAuthOrToken(db *sql.DB) func(http.Handler) http.Handler {
 			}
 
 			// Fall through to session-cookie auth.
-			cookie, err := r.Cookie("session")
-			if err != nil {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-				return
-			}
-
-			userID, err := ValidateSessionAndTouch(db, cookie.Value)
-			if err != nil {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-				return
-			}
-
-			user, err := GetUserByID(db, userID)
+			user, err := sessionUser(db, w, r)
 			if err != nil {
 				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 				return

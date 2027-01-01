@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router'
+import { Routes, Route, Navigate, useParams } from 'react-router'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import FeatureRoute from './components/FeatureRoute'
@@ -99,15 +99,23 @@ import PokemonTop from './pages/PokemonTop'
 import PokemonSingles from './pages/PokemonSingles'
 import PokemonScanned from './pages/PokemonScanned'
 import { AchievementUnlockOverlay } from './components/regnemester/AchievementUnlockOverlay'
+import ChatSignIn from './pages/familychat/ChatSignIn'
+import { useIsChatApp } from './pages/familychat/chatApp'
 import { useSyncLanguagePreference } from './hooks/useSyncLanguagePreference'
+
+function OldChatLink() {
+  const { conversationId } = useParams()
+  return <Navigate to={`/family-chat/${conversationId}`} replace />
+}
 
 function MainLayout() {
   useSyncLanguagePreference()
+  const chatApp = useIsChatApp()
   return (
     <div className="flex min-h-screen bg-gray-900 text-white">
-      <Sidebar />
+      {!chatApp && <Sidebar />}
 
-      <main className="flex-1 min-w-0 pt-14 md:pt-0">
+      <main className={`flex-1 min-w-0 ${chatApp ? '' : 'pt-14 md:pt-0'}`}>
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<HomePage />} />
@@ -176,13 +184,17 @@ function MainLayout() {
             }
           />
           <Route
-            path="/family-chat"
+            path="/family-chat/:conversationId?"
             element={
-              <FeatureRoute feature="family_chat">
-                <FamilyChat />
-              </FeatureRoute>
+              <ChatSignIn>
+                <FeatureRoute feature="family_chat">
+                  <FamilyChat />
+                </FeatureRoute>
+              </ChatSignIn>
             }
           />
+          {/* Notifications sent before 2027 link here. */}
+          <Route path="/familychat/:conversationId" element={<OldChatLink />} />
 
           {/* Lactate routes */}
           <Route

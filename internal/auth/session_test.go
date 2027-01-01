@@ -360,3 +360,71 @@ func TestCleanExpiredSessions(t *testing.T) {
 		t.Errorf("valid session should still exist: %v", err)
 	}
 }
+
+func TestSessionUser_KeepsSignInAlive(t *testing.T) {
+	db := setupTestDB(t)
+	defer db.Close()
+	if _, err := db.Exec("INSERT INTO users (id, email, name, google_id) VALUES (1, 'a@example.com', 'A', 'g')"); err != nil {
+		t.Fatal(err)
+	}
+	token, _, err := CreateSession(db, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	visit := func() *http.Cookie {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/", nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: token})
+		w := httptest.NewRecorder()
+		if _, err := sessionUser(db, w, r); err != nil {
+			t.Fatalf("sessionUser: %v", err)
+		}
+		if c := w.Result().Cookies(); len(c) > 0 {
+			return c[0]
+		}
+		return nil
+	}
+	if c := visit(); c != nil {
+		t.Errorf("a fresh session was renewed: %v", c)
+	}
+	if _, err := db.Exec("UPDATE sessions SET expires_at = ?", time.Now().Add(48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	c := visit()
+	if c == nil || c.Value != token || time.Until(c.Expires) < sessionDuration-time.Hour {
+		t.Fatalf("cookie = %v, want the same token for another 30 days", c)
+	}
+	var until time.Time
+	if err := db.QueryRow("SELECT expires_at FROM sessions").Scan(&until); err != nil || time.Until(until) < sessionDuration-time.Hour {
+		t.Errorf("stored end = %v (%v), want 30 days from now", until, err)
+	}
+	if visit() != nil {
+		t.Error("renewed twice in a row")
+	}
+	// An expired session stays expired.
+	if _, err := db.Exec("UPDATE sessions SET expires_at = ?", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if at, err := renewSession(db, token, time.Now()); err != nil || !at.IsZero() {
+		t.Errorf("expired session renewed to %v (%v)", at, err)
+	}
+}
+
+func TestLocalPath(t *testing.T) {
+	for in, want := range map[string]string{
+		"/family-chat":          "/family-chat",
+		"/family-chat/3?call=x": "/family-chat/3?call=x",
+		"":                      "/",
+		"family-chat":           "/",
+		"//evil.example":        "/",
+		"/\\evil.example":       "/",
+		"/%2F/evil.example":     "/",
+		"https://evil.example/": "/",
+		"javascript:alert(1)":   "/",
+		"/api/auth/logout":      "/",
+	} {
+		if got := localPath(in); got != want {
+			t.Errorf("localPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

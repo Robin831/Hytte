@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react'
 import ChatView from './ChatView'
 
 // Mock voicePlayer so VoiceBubble renders without a real HTMLAudioElement.
@@ -97,7 +97,7 @@ const TRANSLATIONS: Record<string, string> = {
   'call.ended': 'Call ended — {{duration}}',
   'call.missedFrom': 'Missed call from {{name}}',
   'call.callBack': 'Call back',
-  'call.dismiss': 'Dismiss',
+  'call.noAnswer': 'No answer',
 }
 
 function stableT(key: string, opts?: Record<string, string | number>): string {
@@ -1611,32 +1611,32 @@ describe('ChatView – call UI', () => {
     })
   })
 
-  it('renders a missed-call tombstone row when a call_end with status=missed arrives', async () => {
+  it('shows a missed call as a line that calls back the same way', async () => {
     const conv2 = makeConversation({ id: 1, name: 'One on One', member_ids: [1, 2] })
-    const sse = streamWithController()
     installCallEnv()
-    vi.stubGlobal('fetch', vi.fn()
+    const missed = (id: number, sender: number, kind: string) => makeMessage({
+      id, sender_user_id: sender, body: '📞', meta_json: JSON.stringify({ type: 'missed_call', kind }),
+    })
+    const fetchMock = vi.fn()
       .mockResolvedValueOnce(convOk(conv2))
-      .mockResolvedValueOnce(msgsOk([]))
-      .mockResolvedValueOnce(sse.response),
-    )
+      .mockResolvedValueOnce(msgsOk([missed(2, 1, 'voice'), missed(1, 2, 'video')]))
+      .mockResolvedValueOnce(streamOk())
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve({}) })
+    vi.stubGlobal('fetch', fetchMock)
     renderChatView()
-    await waitFor(() => screen.getByText('No messages yet. Say hello!'))
 
-    await act(async () => {
-      sse.push('call_end', {
-        conversation_id: 1,
-        call_id: 'missed-1',
-        from_user_id: 2,
-        status: 'missed',
-      })
-      await Promise.resolve()
-    })
+    const rows = await screen.findAllByTestId('missed-call')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(/Missed call from/)
+    expect(rows[1]).toHaveTextContent('No answer')
+    expect(screen.queryByText('📞')).not.toBeInTheDocument()
 
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Call back' }))
     await waitFor(() => {
-      expect(screen.getByTestId('missed-call-missed-1')).toBeInTheDocument()
+      const offer = fetchMock.mock.calls.find(c => String(c[0]).endsWith('/offer'))
+      expect(offer).toBeDefined()
+      expect(JSON.parse(offer![1].body).kind).toBe('video')
     })
-    expect(screen.getByTestId('missed-call-back-missed-1')).toBeInTheDocument()
   })
 
   it('renders the video call button next to the phone button in 2-member conversations', async () => {

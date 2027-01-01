@@ -22,16 +22,43 @@ self.addEventListener("push", (event) => {
     data = { title: "Hytte", body: event.data.text() };
   }
 
-  const title = data.title || "Hytte";
-  const options = {
-    body: data.body || "",
-    icon: data.icon || "/vite.svg",
-    tag: data.tag || undefined,
-    data: { url: data.url || "/" },
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(show(data));
 });
+
+// The family chat lives under this path, also when installed as its own app.
+const CHAT_PATH = "/family-chat";
+
+const pathOf = (url) => new URL(url, self.location.origin).pathname;
+const isChat = (url) => pathOf(url) === CHAT_PATH || pathOf(url).startsWith(CHAT_PATH + "/");
+
+async function show(data) {
+  const url = safeUrl(data.url);
+  const chat = isChat(url);
+
+  if (chat) {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // Open chat pages refresh their conversation list.
+    for (const w of windows) w.postMessage({ type: "chat-activity" });
+    // Looking at this very conversation: the page shows it already.
+    if (pathOf(url) !== CHAT_PATH && windows.some((w) => w.visibilityState === "visible" && pathOf(w.url) === pathOf(url))) {
+      return;
+    }
+  }
+
+  const call = data.type === "call";
+  await self.registration.showNotification(data.title || "Hytte", {
+    body: data.body || "",
+    icon: data.icon || (chat ? "/chat-icon-192.png" : "/icon-192.png"),
+    badge: chat ? "/chat-badge.png" : undefined,
+    tag: data.tag || undefined,
+    // A second message replaces the first one but must still make a sound.
+    renotify: chat && !!data.tag,
+    requireInteraction: call,
+    vibrate: call ? [500, 250, 500, 250, 500, 250, 500] : undefined,
+    actions: Array.isArray(data.actions) ? data.actions : undefined,
+    data: { url },
+  });
+}
 
 // Validate that a URL is same-origin (or a relative path). Returns "/" on failure.
 function safeUrl(raw) {
@@ -50,16 +77,25 @@ self.addEventListener("notificationclick", (event) => {
 
   const url = safeUrl(event.notification.data?.url);
 
-  event.waitUntil(
-    self.clients.matchAll({ type: "window" }).then((clients) => {
-      // Focus an existing window if one is open.
-      for (const client of clients) {
-        if (client.url.includes(self.location.origin) && "focus" in client) {
-          return client.navigate(url).then(() => client.focus());
-        }
-      }
-      // Otherwise open a new window.
-      return self.clients.openWindow(url);
-    })
-  );
+  event.waitUntil(open(url));
 });
+
+async function open(url) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (isChat(url)) {
+    // The chat page decides how to get there: it may be in the middle of a
+    // call, which loading another page would cut off.
+    const chat = windows.find((w) => isChat(w.url));
+    if (chat) {
+      chat.postMessage({ type: "chat-open", url });
+      return chat.focus();
+    }
+    return self.clients.openWindow(url);
+  }
+  const page = windows.find((w) => !isChat(w.url));
+  if (page) {
+    const shown = await page.navigate(url).catch(() => null);
+    if (shown) return shown.focus();
+  }
+  return self.clients.openWindow(url);
+}

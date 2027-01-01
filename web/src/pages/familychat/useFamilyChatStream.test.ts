@@ -87,7 +87,6 @@ function renderStream(overrides: Overrides = {}) {
   const view = renderHook(() => useFamilyChatStream({
     conversationId: 1,
     userId: 1,
-    callKind: 'voice',
     onSignal,
     onGroupSignal,
     onConversationOpen,
@@ -527,34 +526,5 @@ describe('useFamilyChatStream – call signalling', () => {
     await waitFor(() => expect(onGroupSignal).toHaveBeenCalledTimes(2))
     expect(onGroupSignal.mock.calls.map(c => c[0])).toEqual(['call_join', 'call_offer'])
     expect(onSignal).not.toHaveBeenCalled()
-  })
-
-  it('synthesises a missed-call entry with the offered kind, only for inbound calls', async () => {
-    const stream = makeStream()
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(convOk(makeConversation([1, 2])))
-      .mockResolvedValueOnce(msgsOk([]))
-      .mockResolvedValueOnce(stream.response)
-    vi.stubGlobal('fetch', fetchMock)
-
-    const { result } = renderStream()
-    await waitFor(() => expect(result.current.connStatus).toBe('live'))
-
-    await act(async () => {
-      // A video offer followed immediately by a missed end — the kind must
-      // survive even though no render happened in between.
-      stream.push('call_offer', { conversation_id: 1, call_id: 'c1', from_user_id: 2, kind: 'video' })
-      stream.push('call_end', { conversation_id: 1, call_id: 'c1', from_user_id: 2, status: 'missed' })
-      // A call we placed ourselves is not our missed-call history, and the same
-      // call_id must never be recorded twice.
-      stream.push('call_end', { conversation_id: 1, call_id: 'c2', from_user_id: 1, status: 'missed' })
-      stream.push('call_end', { conversation_id: 1, call_id: 'c1', from_user_id: 2, status: 'missed' })
-      await Promise.resolve()
-    })
-
-    await waitFor(() => expect(result.current.missedCalls).toHaveLength(1))
-    expect(result.current.missedCalls[0].callId).toBe('c1')
-    expect(result.current.missedCalls[0].fromUserId).toBe(2)
-    expect(result.current.missedCalls[0].kind).toBe('video')
   })
 })

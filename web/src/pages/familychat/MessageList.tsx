@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { MessageSquare } from 'lucide-react'
 import { Skeleton } from '../../components/ui/skeleton'
 import MessageItem, { type Lightbox } from './MessageItem'
+import MissedCall from './MissedCall'
+import { missedCallKind } from './missedCallKind'
+import type { CallKind } from './voice/useVoiceCall'
 import { formatRelative } from './utils'
 import type { ChatMessage } from './useFamilyChatStream'
 import type { EditDraft } from './useMessageActions'
@@ -16,7 +19,7 @@ import type { EditDraft } from './useMessageActions'
 // this component only reports scroll events upward and renders what it is told.
 //
 // Anything that belongs below the bubbles but above the bottom anchor —
-// missed-call rows, the seen-by line, the typing indicator — is passed as
+// the seen-by line, the typing indicator — is passed as
 // children so the anchor stays the very last node in the scroll container.
 
 // ScrollAnchor is the pair of scroll metrics captured immediately before older
@@ -68,6 +71,8 @@ export interface MessageListProps {
   onSaveEdit: (msgId: number) => void
   onCancelEdit: () => void
   onRetry: (msg: ChatMessage) => void
+  // onCallBack is absent in conversations that can't hold a call.
+  onCallBack?: (kind: CallKind) => void
   children?: ReactNode
 }
 
@@ -100,6 +105,7 @@ export default function MessageList({
   onSaveEdit,
   onCancelEdit,
   onRetry,
+  onCallBack,
   children,
 }: MessageListProps) {
   const { t } = useTranslation('familyChat')
@@ -187,6 +193,19 @@ export default function MessageList({
       )}
 
       {showMessages && messages.map(msg => {
+        const missedKind = msg.deleted_at ? null : missedCallKind(msg)
+        if (missedKind) {
+          return (
+            <MissedCall
+              key={msg.id}
+              kind={missedKind}
+              isOwn={currentUserId === msg.sender_user_id}
+              callerLabel={memberLabel(msg.sender_user_id)}
+              relative={formatRelative(msg.created_at, rtf, t('time.justNow'))}
+              onCallBack={onCallBack}
+            />
+          )
+        }
         const deletedById = msg.deleted_by
         return (
           <MessageItem

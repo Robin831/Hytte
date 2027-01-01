@@ -118,7 +118,6 @@
     "ended": "Call ended — {{duration}}",
     "missedFrom": "Missed call from {{name}}",
     "callBack": "Call back",
-    "dismiss": "Dismiss",
     "filters": {
       "button": "Effects",
       "title": "Video effects",
@@ -138,7 +137,9 @@
       "title": "Group call",
       "connecting": "Connecting…",
       "waiting": "Waiting for others to join…"
-    }
+    },
+    "noAnswer": "No answer",
+    "tryAgain": "Call again"
   },
   "newModal": {
     "title": "New conversation",
@@ -154,5 +155,26 @@
       "loadMembers": "Failed to load family members",
       "create": "Failed to create conversation"
     }
+  },
+  "openHytte": "Open Hytte",
+  "signIn": {
+    "hint": "Messages and calls for the family.",
+    "button": "Sign in with Google"
+  },
+  "notifications": {
+    "offTitle": "Turn on notifications",
+    "offHint": "So you know when someone writes or calls, also when the chat is closed.",
+    "turnOn": "Turn on",
+    "offShort": "Notifications are off",
+    "blockedTitle": "Notifications are blocked",
+    "blockedHint": "Allow notifications for Hytte Chat in the phone's settings. On a child's phone a parent may have to allow it in Family Link first.",
+    "onTitle": "Notifications are on",
+    "onHint": "This phone now tells you about messages and calls.",
+    "testBody": "It works! Messages and calls will show up like this.",
+    "testSent": "Test message sent. It should appear in a moment.",
+    "testFailed": "The test message could not be sent.",
+    "testAgain": "Send a test message",
+    "failed": "Notifications could not be turned on. Try again.",
+    "close": "Close"
   }
 }

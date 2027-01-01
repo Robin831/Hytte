@@ -1148,7 +1148,7 @@ func TestDeleteConversationHandler_NonMember(t *testing.T) {
 	}
 }
 
-func TestPostMessageHandler_NotifiesOnlyOfflineRecipients(t *testing.T) {
+func TestPostMessageHandler_NotifiesEveryoneButSender(t *testing.T) {
 	db := setupTestDB(t)
 	makeUser(t, db, 1, "alice@example.com") // sender
 	makeUser(t, db, 2, "bob@example.com")   // online via SSE
@@ -1156,7 +1156,7 @@ func TestPostMessageHandler_NotifiesOnlyOfflineRecipients(t *testing.T) {
 	convID := seedConversation(t, db, 1, "Family", 2, 3)
 
 	hub := NewHub()
-	// Bob is live on SSE — fan-out must skip him.
+	// Bob has the chat open; his device decides whether to show it.
 	bobSub := hub.Subscribe(2, convID)
 	defer hub.Unsubscribe(convID, bobSub)
 	// Drain Bob's events so the hub buffer cannot fill mid-test.
@@ -1194,11 +1194,8 @@ func TestPostMessageHandler_NotifiesOnlyOfflineRecipients(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(calls) != 1 {
-		t.Fatalf("expected exactly 1 push call (offline recipient), got %d", len(calls))
-	}
-	if calls[0].userID != 3 {
-		t.Fatalf("push went to user %d, want 3 (offline recipient)", calls[0].userID)
+	if len(calls) != 2 || calls[0].userID != 2 || calls[1].userID != 3 {
+		t.Fatalf("pushes = %+v, want one each for users 2 and 3", calls)
 	}
 
 	var note push.Notification
@@ -1319,43 +1316,6 @@ func TestPostMessageHandler_StaleSubscriptionRemovedOn410(t *testing.T) {
 	}
 	if remaining != 0 {
 		t.Errorf("expected stale subscription deleted after 410 Gone, still have %d", remaining)
-	}
-}
-
-func TestPostMessageHandler_SkipsPushWhenAllRecipientsOnline(t *testing.T) {
-	db := setupTestDB(t)
-	makeUser(t, db, 1, "alice@example.com")
-	makeUser(t, db, 2, "bob@example.com")
-	convID := seedConversation(t, db, 1, "Family", 2)
-
-	hub := NewHub()
-	bobSub := hub.Subscribe(2, convID)
-	defer hub.Unsubscribe(convID, bobSub)
-	go func() {
-		for range bobSub.Events() {
-		}
-	}()
-
-	var calls int
-	sender := func(userID int64, payload []byte) error {
-		calls++
-		return nil
-	}
-	handler := postMessageHandler(db, hub, sender, true)
-
-	idStr := strconv.FormatInt(convID, 10)
-	payloadStr := `{"body":"yo"}`
-	req := withUser(httptest.NewRequest("POST", "/api/familychat/conversations/"+idStr+"/messages", strings.NewReader(payloadStr)), 1)
-	req.Header.Set("Content-Type", "application/json")
-	req = withChiParam(req, "id", idStr)
-	rec := httptest.NewRecorder()
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("expected 201, got %d", rec.Code)
-	}
-	if calls != 0 {
-		t.Errorf("expected no push (every recipient on SSE), got %d", calls)
 	}
 }
 

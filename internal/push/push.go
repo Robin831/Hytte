@@ -11,14 +11,26 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
+
+// defaultTTL is how long the push service keeps a message for a phone that is
+// switched off or offline.
+const defaultTTL = 24 * 60 * 60
+
+// Action is a button on a notification.
+type Action struct {
+	Action string `json:"action"`
+	Title  string `json:"title"`
+}
 
 // Notification holds the payload and metadata for a push notification.
 type Notification struct {
@@ -29,6 +41,10 @@ type Notification struct {
 	Tag     string `json:"tag,omitempty"`
 	TTL     int    `json:"ttl,omitempty"`
 	Urgency string `json:"urgency,omitempty"`
+	// Type "call" makes the service worker ring: it stays on screen, vibrates
+	// and offers Actions.
+	Type    string   `json:"type,omitempty"`
+	Actions []Action `json:"actions,omitempty"`
 }
 
 // SendResult tracks the outcome of sending a push to a single subscription.
@@ -114,7 +130,21 @@ func sendPush(httpClient *http.Client, vapidKeys *VAPIDKeys, sub *Subscription, 
 
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("Content-Encoding", "aes128gcm")
-	req.Header.Set("TTL", "86400")
+	// The delivery settings travel in the payload; the push service can't read
+	// that, so repeat them as headers. High urgency wakes a sleeping phone.
+	var delivery struct {
+		TTL     int    `json:"ttl"`
+		Urgency string `json:"urgency"`
+	}
+	_ = json.Unmarshal(payload, &delivery) // not JSON: use the defaults
+	if delivery.TTL <= 0 {
+		delivery.TTL = defaultTTL
+	}
+	req.Header.Set("TTL", strconv.Itoa(delivery.TTL))
+	switch delivery.Urgency {
+	case "very-low", "low", "normal", "high":
+		req.Header.Set("Urgency", delivery.Urgency)
+	}
 	req.Header.Set("Authorization", fmt.Sprintf("vapid t=%s, k=%s", vapidToken, vapidKeys.PublicKey))
 
 	resp, err := httpClient.Do(req)

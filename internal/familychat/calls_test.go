@@ -35,7 +35,7 @@ func callsRouter(t *testing.T, db *sql.DB, hub *Hub, sender PushSenderFunc, user
 	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/offer", callOfferHandler(db, hub, sender, notifySync))
 	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/answer", callAnswerHandler(db, hub))
 	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/ice", callICEHandler(db, hub))
-	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/end", callEndHandler(db, hub))
+	r.Post("/api/familychat/conversations/{id}/calls/{call_id}/end", callEndHandler(db, hub, sender, notifySync))
 	return r
 }
 
@@ -166,7 +166,7 @@ func TestCallOffer_WebpushSentWithHighPriorityTag(t *testing.T) {
 	convID := seedConversation(t, db, 1, "Family", 2, 3)
 
 	hub := NewHub()
-	// Bob is live on SSE — fan-out must skip him.
+	// Bob has the chat open; his phone may still be in a pocket, so he is rung too.
 	bobSub := hub.Subscribe(2, convID)
 	defer hub.Unsubscribe(convID, bobSub)
 	go func() {
@@ -195,11 +195,8 @@ func TestCallOffer_WebpushSentWithHighPriorityTag(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(calls) != 1 {
-		t.Fatalf("expected 1 push (offline recipient only), got %d", len(calls))
-	}
-	if calls[0].userID != 3 {
-		t.Errorf("push went to user %d, want 3 (offline)", calls[0].userID)
+	if len(calls) != 2 || calls[0].userID != 2 || calls[1].userID != 3 {
+		t.Fatalf("pushes = %+v, want one each for users 2 and 3", calls)
 	}
 	var note push.Notification
 	if err := json.Unmarshal(calls[0].payload, &note); err != nil {
@@ -211,8 +208,11 @@ func TestCallOffer_WebpushSentWithHighPriorityTag(t *testing.T) {
 	if want := fmt.Sprintf("familychat-call-%d", convID); note.Tag != want {
 		t.Errorf("tag=%q, want %q", note.Tag, want)
 	}
-	if note.Urgency != "high" {
-		t.Errorf("urgency=%q, want high", note.Urgency)
+	if note.Urgency != "high" || note.TTL != 60 || note.Type != "call" {
+		t.Errorf("urgency=%q ttl=%d type=%q, want high/60/call", note.Urgency, note.TTL, note.Type)
+	}
+	if len(note.Actions) != 1 || note.Actions[0].Title != "Answer" {
+		t.Errorf("actions=%+v, want an answer button", note.Actions)
 	}
 }
 
@@ -332,7 +332,7 @@ func TestCallOffer_WebpushURLEncodesCallID(t *testing.T) {
 	if err := json.Unmarshal(captured, &note); err != nil {
 		t.Fatalf("decode push payload: %v", err)
 	}
-	want := fmt.Sprintf("/familychat/%d?call=%s", convID, url.QueryEscape(callID))
+	want := fmt.Sprintf("/family-chat/%d?call=%s", convID, url.QueryEscape(callID))
 	if note.URL != want {
 		t.Errorf("URL=%q, want %q", note.URL, want)
 	}

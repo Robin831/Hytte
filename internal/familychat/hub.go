@@ -80,14 +80,16 @@ const SubscriberBufferSize = 16
 // Hub is an in-memory pub/sub broker keyed by conversation ID. Safe for
 // concurrent use.
 type Hub struct {
-	mu   sync.RWMutex
-	subs map[int64]map[*Subscriber]struct{}
+	mu      sync.RWMutex
+	subs    map[int64]map[*Subscriber]struct{}
+	ringing map[int64]*ringingCall // by conversation
 }
 
 // NewHub returns an empty Hub ready for use.
 func NewHub() *Hub {
 	return &Hub{
-		subs: make(map[int64]map[*Subscriber]struct{}),
+		subs:    make(map[int64]map[*Subscriber]struct{}),
+		ringing: make(map[int64]*ringingCall),
 	}
 }
 

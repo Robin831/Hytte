@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -235,7 +236,8 @@ func TestChangeNotificationsGroupPerRaceAndSkipTheEditor(t *testing.T) {
 	if _, _, err := UpdateEvent(ctx, d, e.ID, edit, "manual", 1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := CreateDeadline(ctx, d, e.ID, DeadlineInput{Kind: "waitlist_closes", DueDate: "2027-03-31"}, "manual", 1); err != nil {
+	nextYear := strconv.Itoa(time.Now().Year() + 1) // the year is only written out when it isn't this one
+	if _, err := CreateDeadline(ctx, d, e.ID, DeadlineInput{Kind: "waitlist_closes", DueDate: nextYear + "-03-31"}, "manual", 1); err != nil {
 		t.Fatal(err)
 	}
 
@@ -256,7 +258,7 @@ func TestChangeNotificationsGroupPerRaceAndSkipTheEditor(t *testing.T) {
 		t.Fatalf("pushes = %+v, want exactly one for user 2 (user 1 made the edits)", *out)
 	}
 	body := (*out)[0].n.Body
-	if !strings.Contains(body, "Status: Open now → Closed") || !strings.Contains(body, "Waitlist closes: 31 Mar 2027 (new)") ||
+	if !strings.Contains(body, "Status: Open now → Closed") || !strings.Contains(body, "Waitlist closes: 31 Mar "+nextYear+" (new)") ||
 		strings.Contains(body, "Entry") {
 		t.Fatalf("change body = %q", body)
 	}
