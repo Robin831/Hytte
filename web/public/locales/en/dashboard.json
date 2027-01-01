@@ -263,6 +263,16 @@
         "last_quarter": "Last Quarter",
         "waning_crescent": "Waning Crescent"
       }
+    },
+    "media": {
+      "title": "Media",
+      "downloads_one": "{{count}} download",
+      "downloads_other": "{{count}} downloads",
+      "idle": "Nothing downloading",
+      "paused": "Paused",
+      "attention_one": "{{count}} needs a look",
+      "attention_other": "{{count}} need a look",
+      "open": "Open media"
     }
   },
   "layout": {

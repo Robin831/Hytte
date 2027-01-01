@@ -384,7 +384,7 @@ describe('Dashboard – code-split widgets', () => {
   it('code-splits the below-the-fold widgets', () => {
     const lazyIds = WIDGET_REGISTRY.filter((def) => def.lazy).map((def) => def.id)
 
-    expect(lazyIds).toEqual(['trips', 'races', 'wordfeud', 'netatmo', 'infra', 'github'])
+    expect(lazyIds).toEqual(['trips', 'races', 'wordfeud', 'media', 'netatmo', 'infra', 'github'])
   })
 
   it('renders a code-split widget once its chunk resolves', async () => {

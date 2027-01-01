@@ -80,6 +80,7 @@ import RaceDetailPage from './pages/races/RaceDetailPage'
 import TripsPage from './pages/trips/TripsPage'
 import TripPage from './pages/trips/TripPage'
 import Verksted from './pages/Verksted'
+import MediaPage from './pages/media/MediaPage'
 import Doomsday from './pages/Doomsday'
 import Multiply from './pages/Multiply'
 import HomeworkPage from './pages/HomeworkPage'
@@ -618,6 +619,15 @@ function MainLayout() {
             element={
               <FeatureRoute feature="races">
                 <RaceDetailPage />
+              </FeatureRoute>
+            }
+          />
+
+          <Route
+            path="/media"
+            element={
+              <FeatureRoute requireAdmin>
+                <MediaPage />
               </FeatureRoute>
             }
           />

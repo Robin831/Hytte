@@ -915,6 +915,13 @@ func createSchema(db *sql.DB) error {
 		UNIQUE(child_id, week_start)
 	);
 
+	-- Addresses and keys of the media server's apps; config is encrypted JSON.
+	CREATE TABLE IF NOT EXISTS media_settings (
+		name       TEXT PRIMARY KEY,
+		config     TEXT NOT NULL,
+		updated_at TEXT NOT NULL DEFAULT ''
+	);
+
 	CREATE TABLE IF NOT EXISTS netatmo_oauth_tokens (
 		user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 		access_token  TEXT NOT NULL,

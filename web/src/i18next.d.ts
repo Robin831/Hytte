@@ -36,6 +36,7 @@ import type regnemesterEn from '../public/locales/en/regnemester.json'
 import type suggestionsEn from '../public/locales/en/suggestions.json'
 import type pokemonEn from '../public/locales/en/pokemon.json'
 import type recipesEn from '../public/locales/en/recipes.json'
+import type mediaEn from '../public/locales/en/media.json'
 import type livestreamEn from '../public/locales/en/livestream.json'
 
 declare module 'i18next' {
@@ -81,6 +82,7 @@ declare module 'i18next' {
       pokemon: typeof pokemonEn
       recipes: typeof recipesEn
       livestream: typeof livestreamEn
+      media: typeof mediaEn
     }
   }
 }

@@ -263,6 +263,16 @@
         "last_quarter": "ข้างแรมครึ่งดวง",
         "waning_crescent": "ข้างแรมเสี้ยว"
       }
+    },
+    "media": {
+      "title": "มีเดีย",
+      "downloads_one": "กำลังดาวน์โหลด {{count}} รายการ",
+      "downloads_other": "กำลังดาวน์โหลด {{count}} รายการ",
+      "idle": "ไม่มีการดาวน์โหลด",
+      "paused": "หยุดชั่วคราว",
+      "attention_one": "{{count}} รายการต้องดูแล",
+      "attention_other": "{{count}} รายการต้องดูแล",
+      "open": "เปิดมีเดีย"
     }
   },
   "layout": {

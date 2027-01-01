@@ -1,0 +1,170 @@
+{
+  "title": "Media",
+  "loading": "Laster…",
+  "left": "{{time}} igjen",
+  "stale": "Kunne ikke oppdatere akkurat nå. Viser sist kjente status.",
+  "tabs": {
+    "now": "Nå",
+    "find": "Finn",
+    "missing": "Mangler",
+    "settings": "Innstillinger"
+  },
+  "setUp": {
+    "text": "Koble til Sonarr, Radarr, SABnzbd og Plex for å styre dem herfra.",
+    "button": "Sett opp"
+  },
+  "day": {
+    "today": "I dag",
+    "tomorrow": "I morgen",
+    "yesterday": "I går"
+  },
+  "kind": {
+    "movie": "Film",
+    "episode": "Episode"
+  },
+  "state": {
+    "downloading": "Laster ned",
+    "queued": "I kø",
+    "paused": "Pauset",
+    "unpacking": "Pakker ut",
+    "importing": "Importerer",
+    "waiting": "Venter på import",
+    "failed": "Mislyktes"
+  },
+  "priority": {
+    "label": "Prioritet",
+    "high": "Høy",
+    "normal": "Normal",
+    "low": "Lav"
+  },
+  "actions": {
+    "more": "Valg for {{title}}",
+    "pause": "Pause",
+    "resume": "Fortsett",
+    "top": "Flytt øverst",
+    "remove": "Fjern",
+    "removeOne": "Fjern {{title}}",
+    "retry": "Prøv igjen",
+    "retryOne": "Prøv {{title}} igjen"
+  },
+  "downloads": {
+    "title": "Nedlastinger",
+    "paused": "Pauset",
+    "idle": "Ingenting lastes ned",
+    "remaining": "{{size}} igjen",
+    "pauseAll": "Pause alle",
+    "resumeAll": "Fortsett",
+    "empty": "Køen er tom."
+  },
+  "failed": {
+    "title": "Mislykkede nedlastinger"
+  },
+  "remove": {
+    "title": "Fjerne nedlastingen?",
+    "text": "Nedlastingen og filene som er hentet så langt, slettes.",
+    "anotherHint": "Du kan også blokkere denne versjonen og få funnet en annen i stedet.",
+    "keep": "Behold",
+    "another": "Finn en annen",
+    "confirm": "Fjern"
+  },
+  "playing": {
+    "title": "Ser på nå",
+    "converting": "konverterer video"
+  },
+  "upcoming": {
+    "title": "Kommer snart",
+    "empty": "Ingenting de neste to ukene.",
+    "have": "Allerede lastet ned"
+  },
+  "release": {
+    "cinema": "på kino",
+    "digital": "digital utgivelse",
+    "physical": "på plate"
+  },
+  "disk": {
+    "title": "Diskplass",
+    "free": "{{size}} ledig",
+    "used": "{{percent}} prosent brukt"
+  },
+  "find": {
+    "series": "Serier",
+    "movies": "Filmer",
+    "label": "Tittel",
+    "search": "Søk",
+    "searching": "Søker…",
+    "nothing": "Fant ingenting.",
+    "have": "Har du allerede",
+    "addOne": "Legg til {{title}}"
+  },
+  "add": {
+    "monitor": "Hvilke episoder?",
+    "all": "Alle episoder",
+    "future": "Bare nye episoder",
+    "firstSeason": "Bare første sesong",
+    "quality": "Kvalitet",
+    "folder": "Mappe",
+    "button": "Legg til",
+    "adding": "Legger til…"
+  },
+  "missing": {
+    "hint": "Ønsket, men ikke lastet ned. Søk automatisk, eller velg en versjon selv.",
+    "episodes": "Episoder",
+    "movies": "Filmer",
+    "newest": "De {{shown}} nyeste av {{total}}",
+    "none": "Ingenting mangler.",
+    "auto": "Søk automatisk",
+    "autoOne": "Søk automatisk etter {{title}}",
+    "choose": "Velg en versjon",
+    "chooseOne": "Velg en versjon av {{title}}",
+    "started": "Søker etter {{title}}. Blir noe funnet, dukker det opp under Nå.",
+    "grabbed": "{{title}} er på vei. Den dukker opp under Nå."
+  },
+  "releases": {
+    "searching": "Spør alle indekserne. Det kan ta et minutt…",
+    "none": "Fant ingen versjoner.",
+    "age_one": "{{count}} dag gammel",
+    "age_other": "{{count}} dager gammel",
+    "grabOne": "Last ned {{title}}"
+  },
+  "problem": {
+    "notConfigured": "Ikke satt opp ennå.",
+    "unreachable": "Ikke noe svar fra adressen ({{detail}}).",
+    "frontLogin": "Serveren ber om brukernavn og passord før appen. Fyll inn eller rett dem under «Innlogging foran appene» i innstillingene.",
+    "loginPage": "Adressen fører til en innloggingsside ({{detail}}) som Hytte ikke kommer forbi med bare brukernavn og passord.",
+    "wrongKey": "Appen godtar ikke nøkkelen.",
+    "moved": "Adressen sender Hytte videre til {{detail}}. Bruk den adressen i stedet.",
+    "notFound": "Noe svarer der, men ikke denne appen. Sjekk at adressen er fullstendig.",
+    "rejected": "Appen sa nei: {{detail}}",
+    "unexpected": "Appen ga et svar Hytte ikke forstår.",
+    "offline": "Fikk ikke kontakt med Hytte."
+  },
+  "settings": {
+    "intro": "Kopier adressen til hver app fra nettleseren mens du har den åpen. Nøkler lagres kryptert og vises aldri igjen.",
+    "loginTitle": "Innlogging foran appene",
+    "loginHint": "Hvis nettleseren spør om brukernavn og passord før appene åpnes, skriver du dem inn her. La stå tomt hvis ikke.",
+    "username": "Brukernavn",
+    "password": "Passord",
+    "saveLogin": "Lagre og test",
+    "saved": "Lagret. La stå tomt for å beholde.",
+    "address": "Adresse",
+    "key": "API-nøkkel",
+    "token": "Token",
+    "keyHintArr": "I appen: Settings → General → API Key",
+    "keyHintSab": "I appen: Config → General → API Key",
+    "keyHintPlex": "X-Plex-Token, hvis du kjenner den",
+    "test": "Test tilkoblingen",
+    "saveAndTest": "Lagre og test",
+    "testing": "Tester…",
+    "works": "Virker: {{version}}",
+    "disconnect": "Koble fra",
+    "disconnectTitle": "Koble fra {{app}}?",
+    "disconnectText": "Hytte glemmer adressen og nøkkelen. Selve appen endres ikke.",
+    "insecure": "Denne adressen er ikke kryptert, så nøkkelen kan leses underveis. Bruk https:// om du kan.",
+    "plexHint": "Logg inn, så finner Hytte serveren din selv.",
+    "plexSignIn": "Logg inn med Plex",
+    "plexWaiting": "Venter på at du godkjenner i Plex.",
+    "plexOpen": "Åpne Plex-siden",
+    "plexManual": "Skriv inn adressen selv",
+    "plexTimeout": "Innloggingen ble ikke godkjent i tide. Prøv igjen."
+  }
+}

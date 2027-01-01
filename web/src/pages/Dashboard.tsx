@@ -59,8 +59,8 @@ function Dashboard() {
   const registry = useMemo(() => registryFor(role), [role])
 
   const featureEnabled = useCallback(
-    (def: WidgetDef) => (!def.feature || hasFeature(def.feature)) && (!def.familyRole || def.familyRole === role),
-    [hasFeature, role],
+    (def: WidgetDef) => (!def.feature || hasFeature(def.feature)) && (!def.familyRole || def.familyRole === role) && (!def.adminOnly || !!user?.is_admin),
+    [hasFeature, role, user?.is_admin],
   )
 
   // The full ordered id list is what gets persisted, so widgets the user cannot

@@ -263,6 +263,16 @@
         "last_quarter": "Siste kvarter",
         "waning_crescent": "Avtagende månesigd"
       }
+    },
+    "media": {
+      "title": "Media",
+      "downloads_one": "{{count}} nedlasting",
+      "downloads_other": "{{count}} nedlastinger",
+      "idle": "Ingenting lastes ned",
+      "paused": "Pauset",
+      "attention_one": "{{count}} trenger et blikk",
+      "attention_other": "{{count}} trenger et blikk",
+      "open": "Åpne media"
     }
   },
   "layout": {

@@ -28,6 +28,7 @@ const NetatmoWidget = lazy(() => import('./NetatmoWidget'))
 // These pull in the trips and races clients, or wait on Wordfeud's servers.
 const TripsWidget = lazy(() => import('./TripsWidget'))
 const RacesWidget = lazy(() => import('./RacesWidget'))
+const MediaWidget = lazy(() => import('./MediaWidget'))
 const WordfeudWidget = lazy(() => import('./WordfeudWidget'))
 
 /** Feature key shared by the server-status and GitHub Actions widgets. */
@@ -45,6 +46,8 @@ export interface WidgetDef {
   feature?: string
   /** Family role the widget is for; everyone with the feature when unset. */
   familyRole?: FamilyRole
+  /** Only for the administrator. */
+  adminOnly?: boolean
   /** Grid span class for the widget's slot, mirroring the widget's own layout. */
   colSpanClass?: string
   /** Widgets the user cannot hide (the greeting header). */
@@ -79,6 +82,7 @@ export const WIDGET_REGISTRY: WidgetDef[] = [
   { id: 'chores', component: ChoresWidget, titleKey: 'widgets.chores.title', feature: 'kids_allowance' },
   { id: 'homework', component: HomeworkWidget, titleKey: 'widgets.homework.title', feature: 'homework', familyRole: 'child' },
   { id: 'wordfeud', component: WordfeudWidget, titleKey: 'widgets.wordfeud.title', feature: 'wordfeud', lazy: true },
+  { id: 'media', component: MediaWidget, titleKey: 'widgets.media.title', adminOnly: true, lazy: true },
   { id: 'daylight', component: DaylightWidget, titleKey: 'widgets.daylight.title' },
   { id: 'moon', component: MoonWidget, titleKey: 'widgets.moon.title', feature: 'skywatch' },
   { id: 'netatmo', component: NetatmoWidget, titleKey: 'widgets.netatmo.title', feature: 'netatmo', lazy: true },

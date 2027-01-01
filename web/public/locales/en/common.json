@@ -45,7 +45,8 @@
     "pokemon": "Pokémon",
     "recipes": "Recipes",
     "live": "Live",
-    "verksted": "Workshop"
+    "verksted": "Workshop",
+    "media": "Media"
   },
   "actions": {
     "save": "Save",

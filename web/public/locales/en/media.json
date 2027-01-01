@@ -1,0 +1,170 @@
+{
+  "title": "Media",
+  "loading": "Loading…",
+  "left": "{{time}} left",
+  "stale": "Could not refresh just now. Showing the last known state.",
+  "tabs": {
+    "now": "Now",
+    "find": "Find",
+    "missing": "Missing",
+    "settings": "Settings"
+  },
+  "setUp": {
+    "text": "Connect Sonarr, Radarr, SABnzbd and Plex to manage them from here.",
+    "button": "Set up"
+  },
+  "day": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  },
+  "kind": {
+    "movie": "Film",
+    "episode": "Episode"
+  },
+  "state": {
+    "downloading": "Downloading",
+    "queued": "Queued",
+    "paused": "Paused",
+    "unpacking": "Unpacking",
+    "importing": "Importing",
+    "waiting": "Waiting to be imported",
+    "failed": "Failed"
+  },
+  "priority": {
+    "label": "Priority",
+    "high": "High",
+    "normal": "Normal",
+    "low": "Low"
+  },
+  "actions": {
+    "more": "Options for {{title}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "top": "Move to top",
+    "remove": "Remove",
+    "removeOne": "Remove {{title}}",
+    "retry": "Try again",
+    "retryOne": "Try {{title}} again"
+  },
+  "downloads": {
+    "title": "Downloads",
+    "paused": "Paused",
+    "idle": "Nothing downloading",
+    "remaining": "{{size}} to go",
+    "pauseAll": "Pause all",
+    "resumeAll": "Resume",
+    "empty": "The queue is empty."
+  },
+  "failed": {
+    "title": "Failed downloads"
+  },
+  "remove": {
+    "title": "Remove download?",
+    "text": "The download and the files fetched so far are deleted.",
+    "anotherHint": "You can also have this version blocked and another one found instead.",
+    "keep": "Keep",
+    "another": "Find another",
+    "confirm": "Remove"
+  },
+  "playing": {
+    "title": "Watching now",
+    "converting": "converting video"
+  },
+  "upcoming": {
+    "title": "Coming up",
+    "empty": "Nothing in the next two weeks.",
+    "have": "Already downloaded"
+  },
+  "release": {
+    "cinema": "in cinemas",
+    "digital": "digital release",
+    "physical": "on disc"
+  },
+  "disk": {
+    "title": "Disk space",
+    "free": "{{size}} free",
+    "used": "{{percent}} percent used"
+  },
+  "find": {
+    "series": "Series",
+    "movies": "Films",
+    "label": "Title",
+    "search": "Search",
+    "searching": "Searching…",
+    "nothing": "Nothing found.",
+    "have": "In your library",
+    "addOne": "Add {{title}}"
+  },
+  "add": {
+    "monitor": "Which episodes?",
+    "all": "All episodes",
+    "future": "Only new episodes",
+    "firstSeason": "First season only",
+    "quality": "Quality",
+    "folder": "Folder",
+    "button": "Add",
+    "adding": "Adding…"
+  },
+  "missing": {
+    "hint": "Wanted, but not downloaded. Search automatically, or choose a version yourself.",
+    "episodes": "Episodes",
+    "movies": "Films",
+    "newest": "The {{shown}} newest of {{total}}",
+    "none": "Nothing is missing.",
+    "auto": "Search automatically",
+    "autoOne": "Search automatically for {{title}}",
+    "choose": "Choose a version",
+    "chooseOne": "Choose a version of {{title}}",
+    "started": "Searching for {{title}}. If something is found it shows up under Now.",
+    "grabbed": "{{title}} is on its way. It shows up under Now."
+  },
+  "releases": {
+    "searching": "Asking all the indexers. This can take a minute…",
+    "none": "No versions found.",
+    "age_one": "{{count}} day old",
+    "age_other": "{{count}} days old",
+    "grabOne": "Download {{title}}"
+  },
+  "problem": {
+    "notConfigured": "Not set up yet.",
+    "unreachable": "No answer from the address ({{detail}}).",
+    "frontLogin": "The hosting asks for a user name and password before the app. Fill in or correct them under \"Login in front of the apps\" in the settings.",
+    "loginPage": "The address leads to a login page ({{detail}}) that Hytte can't get past with a user name and password alone.",
+    "wrongKey": "The app doesn't accept the key.",
+    "moved": "The address sends Hytte on to {{detail}}. Use that address instead.",
+    "notFound": "Something answers there, but not this app. Check that the address is complete.",
+    "rejected": "The app said no: {{detail}}",
+    "unexpected": "The app gave an answer Hytte doesn't understand.",
+    "offline": "Hytte could not be reached."
+  },
+  "settings": {
+    "intro": "Copy the address of each app from your browser while you have it open. Keys are stored encrypted and never shown again.",
+    "loginTitle": "Login in front of the apps",
+    "loginHint": "If the browser asks for a user name and password before the apps open, enter those here. Leave empty if not.",
+    "username": "User name",
+    "password": "Password",
+    "saveLogin": "Save and test",
+    "saved": "Saved. Leave empty to keep.",
+    "address": "Address",
+    "key": "API key",
+    "token": "Token",
+    "keyHintArr": "In the app: Settings → General → API Key",
+    "keyHintSab": "In the app: Config → General → API Key",
+    "keyHintPlex": "X-Plex-Token, if you know it",
+    "test": "Test connection",
+    "saveAndTest": "Save and test",
+    "testing": "Testing…",
+    "works": "Works: {{version}}",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {{app}}?",
+    "disconnectText": "Hytte forgets the address and the key. The app itself is not changed.",
+    "insecure": "This address is not encrypted, so the key can be read along the way. Use https:// if you can.",
+    "plexHint": "Sign in and Hytte finds your server by itself.",
+    "plexSignIn": "Sign in with Plex",
+    "plexWaiting": "Waiting for you to approve in Plex.",
+    "plexOpen": "Open the Plex page",
+    "plexManual": "Enter the address yourself",
+    "plexTimeout": "The sign-in was not approved in time. Try again."
+  }
+}

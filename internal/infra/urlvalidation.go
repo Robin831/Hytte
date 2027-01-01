@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // healthCheckAllowedHosts parses HEALTHCHECK_ALLOWED_HOSTS (comma-separated)
@@ -328,4 +330,15 @@ func isPrivateIP(ip net.IP) bool {
 	}
 
 	return false
+}
+
+// SafeTransport returns an HTTP transport that refuses to connect to private
+// or internal addresses, for clients whose target a user typed in.
+func SafeTransport() *http.Transport {
+	return &http.Transport{
+		DialContext:         safeDialContext,
+		Proxy:               nil, // a proxy would make the address check meaningless
+		TLSHandshakeTimeout: 10 * time.Second,
+		IdleConnTimeout:     60 * time.Second,
+	}
 }

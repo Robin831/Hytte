@@ -29,6 +29,7 @@ import (
 	"github.com/Robin831/Hytte/internal/links"
 	"github.com/Robin831/Hytte/internal/livestream"
 	mathgame "github.com/Robin831/Hytte/internal/math"
+	"github.com/Robin831/Hytte/internal/media"
 	"github.com/Robin831/Hytte/internal/multiply"
 	"github.com/Robin831/Hytte/internal/netatmo"
 	"github.com/Robin831/Hytte/internal/news"
@@ -215,6 +216,10 @@ func NewRouter(db *sql.DB) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireAdmin())
 				r.Get("/admin/users", auth.AdminListUsersHandler(db))
+
+				// Media server: Sonarr, Radarr, SABnzbd and Plex.
+				media.RegisterRoutes(r, db)
+
 				r.Put("/admin/users/{id}/features", auth.AdminSetFeatureHandler(db))
 				r.Get("/admin/invites", auth.AdminListInvitesHandler(db))
 				r.Post("/admin/invites", auth.AdminAddInviteHandler(db))
