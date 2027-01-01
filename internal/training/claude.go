@@ -558,3 +558,41 @@ func parseClaudeStream(r io.Reader, onChunk func(string), onSession func(string)
 
 	return fullText.String(), sessionEmitted, nil
 }
+
+// RunPicturePrompt is RunPromptWithImage without anything that isn't needed to
+// look at pictures: no project instructions, hooks, servers or other tools.
+// Those are most of what a short call costs. The same rule applies: the
+// picture's directory must hold only files meant for this call.
+func RunPicturePrompt(ctx context.Context, cfg *ClaudeConfig, prompt, imagePath string) (string, error) {
+	if !cfg.Enabled {
+		return "", fmt.Errorf("claude is not enabled")
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, DefaultCLITimeout)
+		defer cancel()
+	}
+	dir := filepath.Dir(imagePath)
+	cmd := exec.CommandContext(ctx, cfg.CLIPath,
+		"--model", cfg.Model,
+		"-p", "-",
+		"--output-format", "json",
+		"--add-dir", dir,
+		"--tools", "Read",
+		"--allowedTools", "Read",
+		"--permission-mode", "bypassPermissions",
+		"--strict-mcp-config",
+		"--setting-sources", "",
+		"--system-prompt", "You answer questions about pictures. Read the files you are given, then answer exactly as asked.",
+	)
+	cmd.Dir = dir
+	cmd.Stdin = strings.NewReader(fmt.Sprintf("Read the image at %s, then answer:\n\n%s", imagePath, prompt))
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return "", classifyCLIError(ctx, err, stderr.String())
+	}
+	text, _, err := parseClaudeCostEnvelope(stdout.Bytes())
+	return text, err
+}

@@ -67,7 +67,7 @@ export function TripChat({ trip, onTripChanged }: { trip: Trip; onTripChanged: (
     if (images.length === 0) return
     setError('')
     try {
-      const urls = await Promise.all(images.map(pictureToDataURL))
+      const urls = await Promise.all(images.map(f => pictureToDataURL(f)))
       setPictures(prev => {
         const next = [...prev, ...urls]
         if (next.length > MAX_CHAT_PICTURES) setError(t('chat.tooManyPictures', { max: MAX_CHAT_PICTURES }))

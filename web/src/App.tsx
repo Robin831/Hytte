@@ -80,6 +80,7 @@ import RaceDetailPage from './pages/races/RaceDetailPage'
 import TripsPage from './pages/trips/TripsPage'
 import TripPage from './pages/trips/TripPage'
 import Verksted from './pages/Verksted'
+import SocksPage from './pages/socks/SocksPage'
 import MediaPage from './pages/media/MediaPage'
 import Doomsday from './pages/Doomsday'
 import Multiply from './pages/Multiply'
@@ -623,6 +624,14 @@ function MainLayout() {
             }
           />
 
+          <Route
+            path="/socks"
+            element={
+              <FeatureRoute requireAdmin>
+                <SocksPage />
+              </FeatureRoute>
+            }
+          />
           <Route
             path="/media"
             element={

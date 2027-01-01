@@ -15,8 +15,11 @@ function readAsDataURL(file: Blob): Promise<string> {
   })
 }
 
-/** A picture as a data URL, scaled so its longer side is at most 1600 px. */
-export async function pictureToDataURL(file: File): Promise<string> {
+/**
+ * A picture as a data URL, scaled so its longer side is at most maxSide px.
+ * With alwaysJPEG small pictures are converted too.
+ */
+export async function pictureToDataURL(file: File, maxSide = MAX_SIDE, alwaysJPEG = false): Promise<string> {
   const original = await readAsDataURL(file)
   try {
     const img = new Image()
@@ -25,9 +28,9 @@ export async function pictureToDataURL(file: File): Promise<string> {
       img.onerror = () => reject(new Error('not a picture'))
       img.src = original
     })
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
     // Small pictures that aren't huge files go as they are.
-    if (scale === 1 && file.size < 700_000) return original
+    if (!alwaysJPEG && scale === 1 && file.size < 700_000) return original
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(img.naturalWidth * scale)
     canvas.height = Math.round(img.naturalHeight * scale)

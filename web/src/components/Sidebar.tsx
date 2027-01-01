@@ -47,6 +47,7 @@ import {
   Sparkles,
   ChefHat,
   Clapperboard,
+  Footprints,
   Wrench,
 } from 'lucide-react'
 import type { ParseKeys } from 'i18next'
@@ -105,6 +106,7 @@ const navItems: NavItem[] = [
   { to: '/pokemon', icon: <Sparkles size={20} />, label: 'nav.pokemon', requiresAuth: true, feature: 'pokemon' },
   { to: '/homework', icon: <BookOpen size={20} />, label: 'nav.homework', requiresAuth: true, feature: 'homework', familyRole: 'child' },
   { to: '/homework/review', icon: <ClipboardList size={20} />, label: 'nav.homeworkReview', requiresAuth: true, feature: 'homework', familyRole: 'parent' },
+  { to: '/socks', icon: <Footprints size={20} />, label: 'nav.socks', requiresAuth: true, requireAdmin: true },
   { to: '/media', icon: <Clapperboard size={20} />, label: 'nav.media', requiresAuth: true, requireAdmin: true },
   { to: '/forge/mezzanine', icon: <Hammer size={20} />, label: 'nav.forge', requiresAuth: true, requireAdmin: true },
 ]

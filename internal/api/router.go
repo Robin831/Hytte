@@ -42,6 +42,7 @@ import (
 	"github.com/Robin831/Hytte/internal/salary"
 	"github.com/Robin831/Hytte/internal/settings"
 	"github.com/Robin831/Hytte/internal/skywatch"
+	"github.com/Robin831/Hytte/internal/socks"
 	"github.com/Robin831/Hytte/internal/stars"
 	"github.com/Robin831/Hytte/internal/stride"
 	"github.com/Robin831/Hytte/internal/suggestions"
@@ -219,6 +220,9 @@ func NewRouter(db *sql.DB) http.Handler {
 
 				// Media server: Sonarr, Radarr, SABnzbd and Plex.
 				media.RegisterRoutes(r, db)
+
+				// Partners for single socks; uses Claude.
+				socks.RegisterRoutes(r, db)
 
 				r.Put("/admin/users/{id}/features", auth.AdminSetFeatureHandler(db))
 				r.Get("/admin/invites", auth.AdminListInvitesHandler(db))

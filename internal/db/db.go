@@ -931,6 +931,28 @@ func createSchema(db *sql.DB) error {
 		PRIMARY KEY (viewed_at, account_id, rating_key)
 	);
 
+	-- Single socks looking for a partner. Pictures and descriptions are encrypted.
+	CREATE TABLE IF NOT EXISTS sock_photos (
+		id         INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		state      TEXT NOT NULL,
+		picture    TEXT NOT NULL,
+		started_at TEXT NOT NULL
+	);
+	CREATE TABLE IF NOT EXISTS socks (
+		id          INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		photo_id    INTEGER NOT NULL,
+		state       TEXT NOT NULL,
+		description TEXT NOT NULL DEFAULT '',
+		picture     TEXT NOT NULL,
+		box         TEXT NOT NULL DEFAULT '',
+		partner_id  INTEGER NOT NULL DEFAULT 0,
+		sure        INTEGER NOT NULL DEFAULT 0,
+		added_at    TEXT NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_socks_user_state ON socks(user_id, state);
+
 	CREATE TABLE IF NOT EXISTS netatmo_oauth_tokens (
 		user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 		access_token  TEXT NOT NULL,

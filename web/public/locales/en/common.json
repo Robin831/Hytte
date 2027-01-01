@@ -46,7 +46,8 @@
     "recipes": "Recipes",
     "live": "Live",
     "verksted": "Workshop",
-    "media": "Media"
+    "media": "Media",
+    "socks": "Socks"
   },
   "actions": {
     "save": "Save",

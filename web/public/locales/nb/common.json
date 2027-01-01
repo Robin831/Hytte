@@ -46,7 +46,8 @@
     "recipes": "Oppskrifter",
     "live": "Direkte",
     "verksted": "Verksted",
-    "media": "Media"
+    "media": "Media",
+    "socks": "Sokker"
   },
   "actions": {
     "save": "Lagre",
