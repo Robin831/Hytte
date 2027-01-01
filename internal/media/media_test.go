@@ -359,10 +359,11 @@ func TestOverview(t *testing.T) {
 	db := testDB(t)
 	soon := time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
 	later := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
-	disk := `[{"path":"/","label":"","freeSpace":107374182400,"totalSpace":1073741824000}]`
-	sonarr := newFakeApp(t, map[string]string{"GET /api/v3/diskspace": disk,
+	disk := `[{"path":"/","freeSpace":1,"totalSpace":1073741824},{"path":"/home/hd2","freeSpace":5,"totalSpace":1073741824},
+		{"path":"/home/hd21","freeSpace":107374182400,"totalSpace":1073741824000},{"path":"/home/hd22","freeSpace":9,"totalSpace":1073741824}]`
+	sonarr := newFakeApp(t, map[string]string{"GET /api/v3/diskspace": disk, "GET /api/v3/rootfolder": `[{"path":"/home/hd21/me/tv"},{"path":"/home/hd21/me/film/"}]`,
 		"GET /api/v3/calendar": `[{"id":3,"title":"Two","seasonNumber":1,"episodeNumber":2,"airDateUtc":"` + later + `","series":{"title":"The Show"}}]`})
-	radarr := newFakeApp(t, map[string]string{"GET /api/v3/diskspace": disk,
+	radarr := newFakeApp(t, map[string]string{"GET /api/v3/diskspace": disk, "GET /api/v3/rootfolder": `[{"path":"/home/hd21/me/tv"},{"path":"/home/hd21/me/film/"}]`,
 		"GET /api/v3/calendar": `[{"id":4,"title":"Film","year":2026,"inCinemas":"2026-01-01T00:00:00Z","digitalRelease":"` + soon + `"}]`})
 	plex := newFakeApp(t, map[string]string{"GET /status/sessions": `{"MediaContainer":{"size":1,"Metadata":[{"type":"episode","title":"Pilot",
 		"grandparentTitle":"Old Show","parentIndex":1,"index":1,"duration":1000,"viewOffset":250,"User":{"title":"Anna"},
@@ -382,8 +383,8 @@ func TestOverview(t *testing.T) {
 	if len(o.Upcoming) != 2 || o.Upcoming[0].Title != "Film" || o.Upcoming[0].Release != "digital" || o.Upcoming[1].Detail != "S01E02 · Two" {
 		t.Errorf("upcoming = %+v", o.Upcoming)
 	}
-	if len(o.Disks) != 1 || o.Disks[0].FreeGB != 100 || o.Disks[0].Label != "/" {
-		t.Errorf("disks = %+v, want the shared disk once", o.Disks)
+	if len(o.Disks) != 1 || o.Disks[0].FreeGB != 100 || o.Disks[0].Label != "/home/hd21" {
+		t.Errorf("disks = %+v, want only the library's disk, once", o.Disks)
 	}
 	if len(o.Playing) != 1 || o.Playing[0] != (Playing{"Old Show", "S01E01 · Pilot", "Anna", "TV", true, 25, true}) {
 		t.Errorf("playing = %+v", o.Playing)

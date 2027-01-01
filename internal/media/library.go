@@ -145,6 +145,8 @@ type Disk struct {
 	TotalGB float64 `json:"total_gb"`
 }
 
+// disks returns the disks that hold the library. On shared hosting the app
+// lists every disk of the machine, most of them other customers'.
 func (c *client) disks(ctx context.Context) ([]Disk, error) {
 	var ds []struct {
 		Path  string  `json:"path"`
@@ -155,11 +157,28 @@ func (c *client) disks(ctx context.Context) ([]Disk, error) {
 	if err := c.call(ctx, "GET", "/api/v3/diskspace", nil, nil, &ds); err != nil {
 		return nil, err
 	}
+	var folders []struct {
+		Path string `json:"path"`
+	}
+	if err := c.call(ctx, "GET", "/api/v3/rootfolder", nil, nil, &folders); err != nil {
+		return nil, err
+	}
 	out := []Disk{}
-	for _, d := range ds {
-		if d.Total <= 0 {
+	used := map[int]bool{}
+	for _, f := range folders {
+		// A folder is on the disk with the longest matching mount point.
+		best, length := -1, -1
+		for i, d := range ds {
+			mount := strings.TrimRight(d.Path, "/")
+			if d.Total > 0 && len(mount) > length && strings.HasPrefix(strings.TrimRight(f.Path, "/")+"/", mount+"/") {
+				best, length = i, len(mount)
+			}
+		}
+		if best < 0 || used[best] {
 			continue
 		}
+		used[best] = true
+		d := ds[best]
 		label := d.Label
 		if label == "" {
 			label = d.Path
