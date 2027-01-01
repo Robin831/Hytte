@@ -219,7 +219,7 @@ export default function NowTab({ onSetUp }: { onSetUp: () => void }) {
       {error && <p role="alert" className="rounded-lg border border-red-800 bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
       {downloads.failed && <p className="text-sm text-amber-300">{t('stale')}</p>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className={card}>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">

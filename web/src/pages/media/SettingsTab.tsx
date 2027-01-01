@@ -202,7 +202,7 @@ export default function SettingsTab() {
       <section className="space-y-3 rounded-xl bg-gray-800 p-4">
         <h2 className="font-semibold text-white">{t('settings.loginTitle')}</h2>
         <p className="text-sm text-gray-400">{t('settings.loginHint')}</p>
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void saveLogin() }}>
+        <form className="grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void saveLogin() }}>
           <label className="block text-sm text-gray-300">{t('settings.username')}
             <input type="text" autoComplete="off" autoCapitalize="none" value={username} onChange={e => setUsername(e.target.value)} className={input} />
           </label>
@@ -213,7 +213,7 @@ export default function SettingsTab() {
         </form>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       </section>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start grid-cols-1 gap-4 lg:grid-cols-2">
         {SERVICES.map(name => {
           const s = settings.services.find(x => x.service === name)
           // The key starts the form afresh when the saved address changes.

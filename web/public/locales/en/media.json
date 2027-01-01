@@ -7,7 +7,8 @@
     "now": "Now",
     "find": "Find",
     "missing": "Missing",
-    "settings": "Settings"
+    "settings": "Settings",
+    "watched": "Watched"
   },
   "setUp": {
     "text": "Connect Sonarr, Radarr, SABnzbd and Plex to manage them from here.",
@@ -166,5 +167,22 @@
     "plexOpen": "Open the Plex page",
     "plexManual": "Enter the address yourself",
     "plexTimeout": "The sign-in was not approved in time. Try again."
+  },
+  "watched": {
+    "continue": "Continue watching",
+    "next": "Next up",
+    "minutesLeft_one": "{{count}} min left",
+    "minutesLeft_other": "{{count}} min left",
+    "series": "Series under way",
+    "seen": "{{seen}} of {{total}}",
+    "all": "Show all {{count}}",
+    "fewer": "Show fewer",
+    "mineHint": "These are for the Plex account Hytte is signed in with.",
+    "history": "Watched",
+    "everyone": "Everyone",
+    "unknown": "Unknown",
+    "empty": "Nothing watched yet.",
+    "more": "Show more",
+    "needsPlex": "Connect Plex under Settings to see what has been watched."
   }
 }

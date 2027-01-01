@@ -160,7 +160,7 @@ export default function FindTab() {
       {busy && <p role="status" className="text-sm text-gray-400">{t('find.searching')}</p>}
       {results?.length === 0 && <p className="text-sm text-gray-400">{t('find.nothing')}</p>}
       {results && results.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {results.map(r => (
             <li key={r.external_id} className="flex gap-3 rounded-xl bg-gray-800 p-3">
               {r.poster

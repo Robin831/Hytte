@@ -125,7 +125,7 @@ export default function MissingTab() {
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       {note && <p role="status" className="text-sm text-green-300">{note}</p>}
       {data.episodes.length + data.movies.length === 0 && <p className="text-sm text-gray-400">{t('missing.none')}</p>}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start grid-cols-1 gap-4 lg:grid-cols-2">
         {list(t('missing.episodes'), data.episodes, data.episode_count)}
         {list(t('missing.movies'), data.movies, data.movie_count)}
       </div>

@@ -68,6 +68,8 @@ func RegisterRoutes(r chi.Router, db *sql.DB) {
 	r.Get("/media/missing", missingHandler(db))
 	r.Post("/media/missing/search", searchNowHandler(db))
 	r.Get("/media/releases", releasesHandler(db))
+	r.Get("/media/watched", watchedHandler(db))
+	r.Get("/media/progress", progressHandler(db))
 	r.Post("/media/releases", grabHandler(db))
 }
 

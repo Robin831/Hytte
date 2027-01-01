@@ -20,6 +20,7 @@ import (
 	"github.com/Robin831/Hytte/internal/db"
 	"github.com/Robin831/Hytte/internal/familychat"
 	"github.com/Robin831/Hytte/internal/livestream"
+	"github.com/Robin831/Hytte/internal/media"
 	"github.com/Robin831/Hytte/internal/offers"
 	"github.com/Robin831/Hytte/internal/pokemon"
 	"github.com/Robin831/Hytte/internal/races"
@@ -409,6 +410,8 @@ func main() {
 	go races.RunLocalSyncLoop(notifCtx, database)
 	// Trip chats are deleted a month after the trip ends.
 	go trips.RunChatCleanupLoop(notifCtx, database)
+	// Keep a copy of who watched what on Plex.
+	go media.RunWatchedLoop(notifCtx, database)
 	// Wordfeud league: pushes for a new season and for results to register.
 	go wordfeud.RunLeagueLoop(notifCtx, wordfeud.NewLeague(database, wordfeud.NewClient()), wordfeud.LeagueNotifyInterval)
 

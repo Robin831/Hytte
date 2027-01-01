@@ -7,7 +7,8 @@
     "now": "Nå",
     "find": "Finn",
     "missing": "Mangler",
-    "settings": "Innstillinger"
+    "settings": "Innstillinger",
+    "watched": "Sett"
   },
   "setUp": {
     "text": "Koble til Sonarr, Radarr, SABnzbd og Plex for å styre dem herfra.",
@@ -166,5 +167,22 @@
     "plexOpen": "Åpne Plex-siden",
     "plexManual": "Skriv inn adressen selv",
     "plexTimeout": "Innloggingen ble ikke godkjent i tide. Prøv igjen."
+  },
+  "watched": {
+    "continue": "Se videre",
+    "next": "Neste",
+    "minutesLeft_one": "{{count}} min igjen",
+    "minutesLeft_other": "{{count}} min igjen",
+    "series": "Påbegynte serier",
+    "seen": "{{seen}} av {{total}}",
+    "all": "Vis alle {{count}}",
+    "fewer": "Vis færre",
+    "mineHint": "Dette gjelder Plex-kontoen Hytte er logget inn med.",
+    "history": "Sett",
+    "everyone": "Alle",
+    "unknown": "Ukjent",
+    "empty": "Ingenting er sett ennå.",
+    "more": "Vis mer",
+    "needsPlex": "Koble til Plex under Innstillinger for å se hva som er sett."
   }
 }

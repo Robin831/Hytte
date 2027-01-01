@@ -7,7 +7,8 @@
     "now": "ตอนนี้",
     "find": "ค้นหา",
     "missing": "ที่ขาด",
-    "settings": "การตั้งค่า"
+    "settings": "การตั้งค่า",
+    "watched": "ดูแล้ว"
   },
   "setUp": {
     "text": "เชื่อมต่อ Sonarr, Radarr, SABnzbd และ Plex เพื่อจัดการจากที่นี่",
@@ -166,5 +167,22 @@
     "plexOpen": "เปิดหน้า Plex",
     "plexManual": "กรอกที่อยู่เอง",
     "plexTimeout": "ไม่ได้อนุมัติภายในเวลา ลองอีกครั้ง"
+  },
+  "watched": {
+    "continue": "ดูต่อ",
+    "next": "ตอนถัดไป",
+    "minutesLeft_one": "เหลือ {{count}} นาที",
+    "minutesLeft_other": "เหลือ {{count}} นาที",
+    "series": "ซีรีส์ที่กำลังดู",
+    "seen": "{{seen}} จาก {{total}}",
+    "all": "แสดงทั้งหมด {{count}}",
+    "fewer": "แสดงน้อยลง",
+    "mineHint": "ข้อมูลนี้เป็นของบัญชี Plex ที่ Hytte ใช้เข้าสู่ระบบ",
+    "history": "ดูแล้ว",
+    "everyone": "ทุกคน",
+    "unknown": "ไม่ทราบ",
+    "empty": "ยังไม่มีรายการที่ดู",
+    "more": "แสดงเพิ่ม",
+    "needsPlex": "เชื่อมต่อ Plex ในการตั้งค่าเพื่อดูประวัติการรับชม"
   }
 }

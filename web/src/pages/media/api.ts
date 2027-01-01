@@ -80,6 +80,28 @@ export interface Missing {
   problems: Problems
 }
 
+export interface Watched {
+  account_id: number
+  person: string
+  kind: 'episode' | 'movie'
+  title: string
+  detail?: string
+  at: string
+}
+
+export interface WatchedPage {
+  entries: Watched[]
+  people: { id: number; name: string }[]
+  more: boolean
+  problems: Problems
+}
+
+export interface WatchProgress {
+  next: { kind: 'episode' | 'movie'; title: string; detail?: string; progress: number; left_min?: number }[]
+  series: { title: string; seen: number; episodes: number }[]
+  problems: Problems
+}
+
 export type SearchKind = 'series' | 'movie'
 
 export interface Found {
@@ -158,6 +180,9 @@ export const api = {
   act: (a: DownloadAction) => call<void>('downloads', 'POST', a),
   overview: (signal?: AbortSignal) => call<Overview>('overview', 'GET', undefined, signal),
   missing: (signal?: AbortSignal) => call<Missing>('missing', 'GET', undefined, signal),
+  watched: (account: number | null, offset: number, signal?: AbortSignal) =>
+    call<WatchedPage>(`watched?offset=${offset}${account === null ? '' : `&account=${account}`}`, 'GET', undefined, signal),
+  progress: (signal?: AbortSignal) => call<WatchProgress>('progress', 'GET', undefined, signal),
   searchNow: (kind: string, id: number) => call<unknown>('missing/search', 'POST', { kind, id }),
   releases: (kind: string, id: number, signal?: AbortSignal) =>
     call<{ releases: Release[] }>(`releases?kind=${q(kind)}&id=${id}`, 'GET', undefined, signal).then(r => r.releases),

@@ -94,6 +94,23 @@ describe('media page', () => {
     expect(sent[0].body).toEqual({ kind: 'series', external_id: 77, profile_id: 5, folder: '/tv', monitor: 'all' })
   })
 
+  it('lists who watched what, per person and further back', async () => {
+    const entry = (person: string, title: string, at: string) => ({ account_id: person === 'Anna' ? 1 : 2, person, kind: 'movie', title, at })
+    const people = [{ id: 1, name: 'Anna' }, { id: 2, name: 'Lise' }]
+    replies['GET watched?offset=0'] = { body: { entries: [entry('Anna', 'Flow', '2026-12-30T20:00:00Z')], people, more: true, problems: {} } }
+    replies['GET watched?offset=1'] = { body: { entries: [entry('Lise', 'Up', '2026-12-29T20:00:00Z')], people, more: false, problems: {} } }
+    replies['GET watched?offset=0&account=2'] = { body: { entries: [entry('Lise', 'Up', '2026-12-29T20:00:00Z')], people, more: false, problems: {} } }
+    replies['GET progress'] = { body: { next: [], series: [{ title: 'Older', seen: 12, episodes: 20 }], problems: {} } }
+    open('watched')
+    expect(await screen.findByText('watched.seen:12,20')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'watched.more' }))
+    expect(await screen.findByText('Up')).toBeTruthy()
+    expect(screen.getByText('Flow')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Lise' }))
+    await waitFor(() => expect(screen.queryByText('Flow')).toBeNull())
+    expect(screen.getByText('Up')).toBeTruthy()
+  })
+
   it('tests the connection right after saving and explains the outcome', async () => {
     replies['GET settings'] = { body: { services: [{ service: 'sonarr', url: '', has_key: false }], username: '', has_password: false } }
     replies['PUT settings/sonarr'] = { status: 204 }

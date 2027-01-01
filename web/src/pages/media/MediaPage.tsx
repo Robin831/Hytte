@@ -5,8 +5,9 @@ import FindTab from './FindTab'
 import MissingTab from './MissingTab'
 import NowTab from './NowTab'
 import SettingsTab from './SettingsTab'
+import WatchedTab from './WatchedTab'
 
-const TABS = ['now', 'find', 'missing', 'settings'] as const
+const TABS = ['now', 'find', 'missing', 'watched', 'settings'] as const
 type Tab = (typeof TABS)[number]
 
 /** The media server in one place: Sonarr, Radarr, SABnzbd and Plex. */
@@ -19,6 +20,7 @@ export default function MediaPage() {
     switch (k) {
       case 'find': return t('tabs.find')
       case 'missing': return t('tabs.missing')
+      case 'watched': return t('tabs.watched')
       case 'settings': return t('tabs.settings')
       default: return t('tabs.now')
     }
@@ -43,6 +45,7 @@ export default function MediaPage() {
       {tab === 'now' && <NowTab onSetUp={() => go('settings')} />}
       {tab === 'find' && <FindTab />}
       {tab === 'missing' && <MissingTab />}
+      {tab === 'watched' && <WatchedTab />}
       {tab === 'settings' && <SettingsTab />}
     </div>
   )

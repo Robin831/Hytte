@@ -105,7 +105,7 @@ Hytte/
   - VAPID: private_key
   - Analysis: prompt, response_json
   - Chat: conversation title, message content (`chat_conversations.title`, `chat_messages.content`)
-  - Media server: app addresses, API keys and the extra login (`media_settings.config`, never returned to the browser)
+  - Media server: app addresses, API keys and the extra login (`media_settings.config`, never returned to the browser), Plex watch history (`media_watched.detail`)
   - Livestream: session title (`live_sessions.title`), GPS track points (`live_track_points.point`)
   - User preferences: claude_cli_path
   - Sessions: user_agent, ip_address (sign-in metadata; the token column holds a SHA-256 hash, not ciphertext)

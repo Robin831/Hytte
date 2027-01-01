@@ -922,6 +922,15 @@ func createSchema(db *sql.DB) error {
 		updated_at TEXT NOT NULL DEFAULT ''
 	);
 
+	-- Hytte's own copy of the Plex history; detail (who and what) is encrypted JSON.
+	CREATE TABLE IF NOT EXISTS media_watched (
+		viewed_at  INTEGER NOT NULL,
+		account_id INTEGER NOT NULL,
+		rating_key TEXT NOT NULL,
+		detail     TEXT NOT NULL,
+		PRIMARY KEY (viewed_at, account_id, rating_key)
+	);
+
 	CREATE TABLE IF NOT EXISTS netatmo_oauth_tokens (
 		user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 		access_token  TEXT NOT NULL,

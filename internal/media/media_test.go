@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -41,6 +42,7 @@ func testDB(t *testing.T) *sql.DB {
 // records what it was asked.
 type fakeApp struct {
 	*httptest.Server
+	mu     sync.Mutex // the page asks several things at once
 	asked  []string
 	bodies []string
 }
@@ -57,8 +59,10 @@ func newFakeApp(t *testing.T, replies map[string]string) *fakeApp {
 		q.Del("apikey")
 		q.Del("output")
 		body, _ := io.ReadAll(r.Body)
+		f.mu.Lock()
 		f.asked = append(f.asked, key+"?"+q.Encode())
 		f.bodies = append(f.bodies, string(body))
+		f.mu.Unlock()
 		if r.Header.Get("X-Api-Key")+r.URL.Query().Get("apikey")+r.Header.Get("X-Plex-Token") != secret {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
