@@ -17,16 +17,19 @@ import (
 // Group is one league group (a "serie"): eight or so players who all play
 // each other during a two-week season.
 type Group struct {
-	SerieID   int64      `json:"serie_id"`
-	LeagueID  int        `json:"league_id"`
-	League    string     `json:"league"`
-	Season    int        `json:"season"`
-	Division  int        `json:"division"`
-	GroupNo   int        `json:"group"`
-	Deadline  time.Time  `json:"deadline"`
-	URL       string     `json:"url"`
-	Standings []Standing `json:"standings"`
-	Matches   []Match    `json:"matches"`
+	SerieID  int64  `json:"serie_id"`
+	LeagueID int    `json:"league_id"`
+	League   string `json:"league"`
+	Season   int    `json:"season"`
+	// LatestSeason is the newest season the page lists. Deadline cannot tell
+	// whether a group is over: old groups show the current season's deadline.
+	LatestSeason int        `json:"-"`
+	Division     int        `json:"division"`
+	GroupNo      int        `json:"group"`
+	Deadline     time.Time  `json:"deadline"`
+	URL          string     `json:"url"`
+	Standings    []Standing `json:"standings"`
+	Matches      []Match    `json:"matches"`
 }
 
 // Standing is one row of the group table.
@@ -271,6 +274,9 @@ func (p *page) group() (*Group, error) {
 	}
 	if o, ok := p.selected(idSeason); ok {
 		g.Season = atoi(o.value)
+	}
+	for _, o := range p.options(idSeason) {
+		g.LatestSeason = max(g.LatestSeason, atoi(o.value))
 	}
 	if o, ok := p.selected(idDivision); ok {
 		g.Division = atoi(o.value)

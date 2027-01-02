@@ -196,6 +196,16 @@ func (l *League) group(ctx context.Context, userID int64, username string, maxAg
 		fresh, err = l.Site.GetGroup(ctx, snap.group.SerieID)
 		if err == nil && fresh.Player(username) == "" {
 			fresh, err = l.Site.FindGroup(ctx, username)
+		} else if err == nil && fresh.LatestSeason > fresh.Season {
+			// A newer season is out, whatever the deadline says. Keep the old
+			// group if the player has none in the new season yet.
+			next, findErr := l.Site.FindGroup(ctx, username)
+			switch {
+			case findErr == nil:
+				fresh = next
+			case !errors.Is(findErr, wloh.ErrPlayerNotFound):
+				log.Printf("wordfeud league: search season %d for user %d: %v", fresh.LatestSeason, userID, findErr)
+			}
 		}
 	} else {
 		fresh, err = l.Site.FindGroup(ctx, username)

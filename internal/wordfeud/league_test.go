@@ -255,6 +255,9 @@ type fakeLeagueSite struct {
 	submitErr error
 	loginErr  error
 	findErr   error
+	// next is the new season's group once it is out: the search finds it,
+	// while the old group's page stays up with the new deadline.
+	next *wloh.Group
 }
 
 func (f *fakeLeagueSite) copyGroup() *wloh.Group {
@@ -267,6 +270,12 @@ func (f *fakeLeagueSite) FindGroup(ctx context.Context, username string) (*wloh.
 	f.finds++
 	if f.findErr != nil {
 		return nil, f.findErr
+	}
+	if f.next != nil {
+		if f.next.Player(username) == "" {
+			return nil, wloh.ErrPlayerNotFound
+		}
+		return f.next, nil
 	}
 	if f.group.Player(username) == "" {
 		return nil, wloh.ErrPlayerNotFound
@@ -403,6 +412,41 @@ func TestLeagueViewCachesAndRefreshes(t *testing.T) {
 	}
 	if fx.site.finds != 2 {
 		t.Errorf("after deadline: %d finds, want 2", fx.site.finds)
+	}
+}
+
+// The site shows the running season's deadline on old groups too, so a stored
+// group can look current after its season has ended.
+func TestLeagueMovesOnWhenOldGroupShowsNewDeadline(t *testing.T) {
+	fx := newLeagueFixture(t)
+	fx.configure(t)
+	view := func() *LeagueView {
+		t.Helper()
+		v, err := fx.league.View(context.Background(), fx.user.ID, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	view()
+
+	fx.now = leagueDeadline.Add(time.Hour)
+	fx.site.group.Deadline = leagueDeadline.Add(seasonLength)
+	view() // the search still answers with the old group, now with a later deadline
+	fx.site.group.LatestSeason = 399
+	next := testGroup()
+	next.SerieID, next.Season, next.LatestSeason = 968000, 399, 399
+	next.Deadline = leagueDeadline.Add(seasonLength)
+
+	sitting := *next
+	sitting.Standings = []wloh.Standing{{Name: "someone"}}
+	fx.site.next = &sitting
+	if g := view().Group; g.Season != 398 {
+		t.Errorf("without a group in the new season: season %d, want the old one kept", g.Season)
+	}
+	fx.site.next = next
+	if g := view().Group; g.Season != 399 || g.SerieID != 968000 {
+		t.Errorf("group = season %d serie %d, want the new season's", g.Season, g.SerieID)
 	}
 }
 

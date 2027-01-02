@@ -176,7 +176,7 @@ func TestFindGroup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FindGroup: %v", err)
 	}
-	if g.SerieID != fakeSerie || g.Season != 398 || g.Division != 5 || g.GroupNo != 11 || g.LeagueID != 1 || g.League != "Wordfeud Norsk" {
+	if g.SerieID != fakeSerie || g.Season != 398 || g.LatestSeason != 398 || g.Division != 5 || g.GroupNo != 11 || g.LeagueID != 1 || g.League != "Wordfeud Norsk" {
 		t.Errorf("group header = %+v", g)
 	}
 	want := time.Date(2026, 10, 23, 23, 59, 0, 0, zone())
